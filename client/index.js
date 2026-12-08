@@ -153,7 +153,8 @@ window.__ModuleLoader__.load({
 		  "persist.confirm.submit": "\u786E\u8BA4\u5E76\u4FDD\u5B58",
 		  "persist.saved.on": "\u5DF2\u5F00\u542F\uFF1A\u5F53\u524D\u4F1A\u8BDD\u5DF2\u5199\u5165\u78C1\u76D8\uFF0Cdsh \u91CD\u542F\u540E\u4ECD\u7136\u6709\u6548",
 		  "persist.saved.off": "\u5DF2\u5173\u95ED\uFF1A\u78C1\u76D8\u4E0A\u7684\u4F1A\u8BDD\u6587\u4EF6\u5DF2\u5220\u9664\uFF0C\u91CD\u542F\u540E\u9700\u91CD\u65B0\u767B\u5F55",
-		  "persist.saved.degraded": "\u8BBE\u7F6E\u5DF2\u4FDD\u5B58\uFF0C\u4F46\u4F1A\u8BDD\u6587\u4EF6\u672A\u80FD\u540C\u6B65\uFF08\u78C1\u76D8\u9519\u8BEF\uFF09\u2014\u2014\u5F53\u524D\u4F1A\u8BDD\u4ECD\u7136\u6709\u6548\uFF0C\u4E0B\u6B21\u91CD\u542F\u53EF\u80FD\u9700\u8981\u91CD\u65B0\u767B\u5F55",
+		  "persist.saved.degraded.on": "\u8BBE\u7F6E\u5DF2\u4FDD\u5B58\uFF0C\u4F46\u4F1A\u8BDD\u6587\u4EF6\u5C1A\u672A\u5199\u5165\uFF08\u78C1\u76D8\u9519\u8BEF\uFF09\u2014\u2014\u4F1A\u8BDD\u4ECD\u7136\u6709\u6548\uFF0C\u4F46\u91CD\u542F\u540E\u53EF\u80FD\u4ECD\u9700\u91CD\u65B0\u767B\u5F55\uFF1B\u4FEE\u590D\u78C1\u76D8\u540E\u53EF\u518D\u6B21\u5F00\u542F\u4EE5\u91CD\u8BD5",
+		  "persist.saved.degraded.off": "\u8BBE\u7F6E\u5DF2\u4FDD\u5B58\uFF0C\u4F46\u4F1A\u8BDD\u6587\u4EF6\u672A\u80FD\u5220\u9664\uFF08\u78C1\u76D8\u9519\u8BEF\uFF09\u2014\u2014\u7968\u636E\u53EF\u80FD\u4ECD\u5728\u78C1\u76D8\u4E0A\uFF1B\u4FEE\u590D\u78C1\u76D8\u540E\u8BF7\u518D\u6B21\u5173\u95ED\u4EE5\u91CD\u8BD5",
 		  "persist.failed.bad-payload": "\u8BF7\u6C42\u53C2\u6570\u65E0\u6548",
 		  "persist.failed.invalid-password": "\u5F53\u524D\u5BC6\u7801\u4E0D\u6B63\u786E",
 		  "persist.failed.rate-limited": "\u64CD\u4F5C\u8FC7\u4E8E\u9891\u7E41\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5",
@@ -161,6 +162,7 @@ window.__ModuleLoader__.load({
 		  "persist.failed.storage-unavailable": "\u5F53\u524D\u90E8\u7F72\u4E0D\u652F\u6301\u9762\u677F\u4FEE\u6539\uFF08\u51ED\u636E\u8BB0\u5F55\u670D\u52A1\u4E0D\u53EF\u7528\uFF09",
 		  "persist.failed.storage-failed": "\u4FDD\u5B58\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5",
 		  "persist.failed.network": "\u7F51\u7EDC\u9519\u8BEF\uFF0C\u672A\u4FDD\u5B58",
+		  "persist.failed.onboarding": "\u8BF7\u5148\u5B8C\u6210\u5F15\u5BFC\u6D41\u7A0B\uFF08\u8BBE\u7F6E\u65B0\u5BC6\u7801\uFF09\u540E\u518D\u4FEE\u6539\u6B64\u8BBE\u7F6E",
 		  "about.title": "\u5173\u4E8E",
 		  "about.version": "\u5F53\u524D\u7248\u672C",
 		  "about.unknown": "\u672A\u77E5",
@@ -185,16 +187,20 @@ window.__ModuleLoader__.load({
 		  "dialog.doneBtn": "\u5B8C\u6210\u5E76\u91CD\u65B0\u767B\u5F55",
 		  "status.otpEnabled": "OTP \u5DF2\u542F\u7528",
 		  "status.otpDisabled": "OTP \u5DF2\u7981\u7528",
+		  "status.otpDisabledSignIn": "OTP \u5DF2\u7981\u7528\uFF0C\u6240\u6709\u4F1A\u8BDD\u5DF2\u4E0B\u7EBF\uFF0C\u8BF7\u91CD\u65B0\u767B\u5F55",
 		  "status.passwordChanged": "\u5BC6\u7801\u4FEE\u6539\u6210\u529F\uFF0C\u8BF7\u91CD\u65B0\u767B\u5F55",
 		  "error.loadSettings": "\u52A0\u8F7D\u5931\u8D25: {message}",
 		  "error.sessionExpired": "\u767B\u5F55\u72B6\u6001\u5DF2\u5931\u6548\uFF0C\u8BF7\u91CD\u65B0\u767B\u5F55",
 		  "error.enableOtp": "\u542F\u7528\u5931\u8D25: {message}",
 		  "error.disableOtp": "\u7981\u7528\u5931\u8D25: {message}",
 		  "error.disableOtpInvalid": "\u9A8C\u8BC1\u7801\u9519\u8BEF\u6216\u5DF2\u8FC7\u671F\uFF0C\u8BF7\u4F7F\u7528\u8BA4\u8BC1\u5668\u4E2D\u7684\u6700\u65B0\u9A8C\u8BC1\u7801\u91CD\u8BD5\u3002",
+		  "error.disableOtpStorage": "\u7981\u7528\u5931\u8D25\uFF1A\u65E0\u6CD5\u5220\u9664 OTP \u8BB0\u5F55\uFF08\u78C1\u76D8\u9519\u8BEF\uFF09\uFF0COTP \u4ECD\u5904\u4E8E\u542F\u7528\u72B6\u6001",
 		  "error.verifyOtp": "\u9A8C\u8BC1\u5931\u8D25: {message}",
 		  "error.changePassword": "\u4FEE\u6539\u5931\u8D25: {message}",
 		  "error.logout": "\u9000\u51FA\u5931\u8D25: {message}",
-		  "error.logoutNotDurable": "\u9000\u51FA\u672A\u80FD\u5199\u5165\u78C1\u76D8\uFF1A\u4F1A\u8BDD\u7968\u636E\u53EF\u80FD\u4ECD\u7136\u6709\u6548\uFF0C\u91CD\u542F\u540E\u53EF\u80FD\u6062\u590D\u3002\u8BF7\u5220\u9664 $DSH_HOME/auth-gateway/sessions.json \u540E\u91CD\u8BD5\u3002",
+		  "signout.failed.title": "\u672C\u6D4F\u89C8\u5668\u5DF2\u9000\u51FA\uFF0C\u4F46\u78C1\u76D8\u540A\u9500\u672A\u5B8C\u6210",
+		  "signout.failed.body": "\u670D\u52A1\u5668\u5DF2\u6E05\u9664\u672C\u6D4F\u89C8\u5668\u7684\u4F1A\u8BDD Cookie\uFF0C\u4F46\u4F1A\u8BDD\u6587\u4EF6\u672A\u80FD\u66F4\u65B0\u2014\u2014\u91CD\u542F\u540E\u8BE5\u7968\u636E\u53EF\u80FD\u6062\u590D\u3002\u8BF7\u5230\u767B\u5F55\u9875\u91CD\u65B0\u767B\u5F55\uFF1B\u82E5\u95EE\u9898\u6301\u7EED\uFF0C\u5220\u9664 $DSH_HOME/auth-gateway/sessions.json \u540E\u91CD\u8BD5\u3002",
+		  "signout.failed.action": "\u524D\u5F80\u767B\u5F55\u9875",
 		  "error.otpCodeMissing": "\u8BF7\u8F93\u5165\u5F53\u524D\u9A8C\u8BC1\u7801\u6216\u5907\u4EFD\u4EE3\u7801",
 		  "error.otpCodeLength": "\u8BF7\u8F93\u5165 {digits} \u4F4D\u9A8C\u8BC1\u7801",
 		  "error.passwordMismatch": "\u4E24\u6B21\u8F93\u5165\u7684\u5BC6\u7801\u4E0D\u4E00\u81F4",
@@ -274,7 +280,8 @@ window.__ModuleLoader__.load({
 		  "persist.confirm.submit": "Confirm and save",
 		  "persist.saved.on": "Enabled \u2014 the live sessions were written to disk and survive a dsh restart",
 		  "persist.saved.off": "Disabled \u2014 the session file was deleted; a restart signs everyone out",
-		  "persist.saved.degraded": "Saved, but the session file could not be synced (disk error) \u2014 the live sessions stay valid, though the next restart may sign everyone out",
+		  "persist.saved.degraded.on": "Saved, but the session file was not written (disk error) \u2014 the live sessions stay valid, but a restart may still sign you out; turn it on again to retry once the disk is fixed",
+		  "persist.saved.degraded.off": "Saved, but the session file could not be deleted (disk error) \u2014 tickets may still be on disk; turn it off again to retry once the disk is fixed",
 		  "persist.failed.bad-payload": "Invalid request payload",
 		  "persist.failed.invalid-password": "The current password is incorrect",
 		  "persist.failed.rate-limited": "Too many attempts \u2014 try again later",
@@ -282,6 +289,7 @@ window.__ModuleLoader__.load({
 		  "persist.failed.storage-unavailable": "This deployment cannot store panel changes (credential-record service unavailable)",
 		  "persist.failed.storage-failed": "Save failed \u2014 retry later",
 		  "persist.failed.network": "Network error \u2014 not saved",
+		  "persist.failed.onboarding": "Finish onboarding (set your own password) before changing this setting",
 		  "about.title": "About",
 		  "about.version": "Current version",
 		  "about.unknown": "unknown",
@@ -306,16 +314,20 @@ window.__ModuleLoader__.load({
 		  "dialog.doneBtn": "Done \u2014 sign in again",
 		  "status.otpEnabled": "OTP enabled",
 		  "status.otpDisabled": "OTP disabled",
+		  "status.otpDisabledSignIn": "OTP disabled \u2014 all sessions were signed out, please sign in again",
 		  "status.passwordChanged": "Password updated \u2014 please sign in again",
 		  "error.loadSettings": "Failed to load: {message}",
 		  "error.sessionExpired": "Your session has expired \u2014 sign in again",
 		  "error.enableOtp": "Failed to enable: {message}",
 		  "error.disableOtp": "Failed to disable: {message}",
 		  "error.disableOtpInvalid": "Invalid or expired code \u2014 use the latest code from your authenticator and try again.",
+		  "error.disableOtpStorage": "Failed to disable: the OTP record could not be removed (disk error); OTP is still enabled",
 		  "error.verifyOtp": "Verification failed: {message}",
 		  "error.changePassword": "Failed to update: {message}",
 		  "error.logout": "Failed to sign out: {message}",
-		  "error.logoutNotDurable": "Sign-out could not be made durable: the ticket may still be valid and could come back after a restart. Delete $DSH_HOME/auth-gateway/sessions.json and retry.",
+		  "signout.failed.title": "This browser is signed out, but revocation was not completed on disk",
+		  "signout.failed.body": "The server cleared this browser session cookie, but the session file could not be updated \u2014 the ticket may come back after a restart. Sign in again from the login page; if this persists, delete $DSH_HOME/auth-gateway/sessions.json and retry.",
+		  "signout.failed.action": "Go to the login page",
 		  "error.otpCodeMissing": "Enter the current code or a backup code",
 		  "error.otpCodeLength": "Enter the {digits}-digit code",
 		  "error.passwordMismatch": "Passwords do not match",
@@ -668,9 +680,10 @@ window.__ModuleLoader__.load({
 		          onChange: (e) => onCodeChange(e.target.value),
 		          style: INPUT,
 		          autoFocus: true,
+		          disabled: disabling,
 		          ...focusProps,
 		          onKeyDown: (e) => {
-		            if (e.key === "Enter") onDisable();
+		            if (e.key === "Enter" && !disabling && code.trim()) onDisable();
 		          }
 		        }
 		      ),
@@ -935,9 +948,10 @@ window.__ModuleLoader__.load({
 		          onChange: (e) => onPasswordChange(e.target.value),
 		          style: INPUT,
 		          autoFocus: true,
+		          disabled: saving,
 		          ...focusProps,
 		          onKeyDown: (e) => {
-		            if (e.key === "Enter") onConfirm();
+		            if (e.key === "Enter" && !saving && password.length > 0) onConfirm();
 		          }
 		        }
 		      ),
@@ -1167,7 +1181,8 @@ window.__ModuleLoader__.load({
 		  "rate-limited": "rate-limited",
 		  "too-many-attempts": "too-many-attempts",
 		  "storage-unavailable": "storage-unavailable",
-		  "storage-failed": "storage-failed"
+		  "storage-failed": "storage-failed",
+		  "onboarding-required": "onboarding"
 		};
 		function UserSettingsPanel({ api, t }) {
 		  const [otpEnabled, setOtpEnabled] = (0, import_react.useState)(false);
@@ -1189,6 +1204,7 @@ window.__ModuleLoader__.load({
 		  const [persistPassword, setPersistPassword] = (0, import_react.useState)("");
 		  const [persistSaving, setPersistSaving] = (0, import_react.useState)(false);
 		  const [persistHint, setPersistHint] = (0, import_react.useState)(null);
+		  const [signOutFailed, setSignOutFailed] = (0, import_react.useState)(false);
 		  const normalizeMode = (v) => v === true || v === false ? v : "auto";
 		  const [isHttps] = (0, import_react.useState)(() => typeof window !== "undefined" && window.location.protocol === "https:");
 		  const [setupDone, setSetupDone] = (0, import_react.useState)(false);
@@ -1319,7 +1335,7 @@ window.__ModuleLoader__.load({
 		    setPersistConfirmOpen(target !== persistEnabled);
 		  }
 		  async function confirmPersistence() {
-		    if (persistPassword.length === 0) return;
+		    if (persistSaving || persistPassword.length === 0) return;
 		    setPersistSaving(true);
 		    setPersistHint(null);
 		    try {
@@ -1329,10 +1345,10 @@ window.__ModuleLoader__.load({
 		        setPersistSource(data.sessionPersistenceSource === "panel" ? "panel" : "deployment");
 		        setPersistConfirmOpen(false);
 		        setPersistPassword("");
-		        setPersistHint({
-		          tone: data.durable === false ? "warn" : "success",
-		          text: data.durable === false ? t("persist.saved.degraded") : data.sessionPersistence === true ? t("persist.saved.on") : t("persist.saved.off")
-		        });
+		        const on = data.sessionPersistence === true;
+		        const degraded = data.durable === false;
+		        const key = degraded ? on ? "persist.saved.degraded.on" : "persist.saved.degraded.off" : on ? "persist.saved.on" : "persist.saved.off";
+		        setPersistHint({ tone: degraded ? "warn" : "success", text: t(key) });
 		      } else {
 		        const code = PERSIST_FAILURE_CODES[data?.error] ?? "network";
 		        setPersistHint({ tone: "warn", text: t(`persist.failed.${code}`) });
@@ -1362,6 +1378,7 @@ window.__ModuleLoader__.load({
 		    }
 		  }
 		  async function disableOTP() {
+		    if (disablingOtp) return;
 		    setStatus(null);
 		    const code = disableOtpCode.trim();
 		    if (!code) {
@@ -1374,12 +1391,19 @@ window.__ModuleLoader__.load({
 		    try {
 		      const data = await api.disableOtp(body);
 		      if (data.ok) {
-		        setStatus({ type: "success", message: t("status.otpDisabled") });
 		        setOtpEnabled(false);
 		        setShowDisableOtp(false);
 		        setDisableOtpCode("");
+		        if (data.sessionRevoked === true) {
+		          setStatus({ type: "success", message: t("status.otpDisabledSignIn") });
+		          setTimeout(() => {
+		            location.href = BASE + "/login";
+		          }, 1500);
+		          return;
+		        }
+		        setStatus({ type: "success", message: t("status.otpDisabled") });
 		      } else {
-		        const message = data.error === "invalid-otp" ? t("error.disableOtpInvalid") : t("error.disableOtp", { message: data.error || t("error.unknown") });
+		        const message = data.error === "invalid-otp" ? t("error.disableOtpInvalid") : data.error === "otp-disable-failed" ? t("error.disableOtpStorage") : t("error.disableOtp", { message: data.error || t("error.unknown") });
 		        setStatus({ type: "error", message });
 		      }
 		    } catch (err) {
@@ -1453,20 +1477,30 @@ window.__ModuleLoader__.load({
 		  async function logout() {
 		    try {
 		      const data = await api.logout();
-		      if (data?.ok !== true) {
-		        setStatus({
-		          type: "error",
-		          message: data?.error === "session-revoke-failed" ? t("error.logoutNotDurable") : t("error.logout", { message: data?.error || t("error.unknown") })
-		        });
+		      if (data?.ok === true) {
+		        location.href = BASE + "/login";
 		        return;
 		      }
-		      location.href = BASE + "/login";
+		      if (data?.error === "session-revoke-failed") {
+		        setSignOutFailed(true);
+		        return;
+		      }
+		      setStatus({ type: "error", message: t("error.logout", { message: data?.error || t("error.unknown") }) });
 		    } catch (err) {
 		      setStatus({ type: "error", message: t("error.logout", { message: err.message }) });
 		    }
 		  }
 		  if (loading) {
 		    return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { style: { padding: "24px 0", fontSize: "13px", lineHeight: "20px", color: T.textSecondary }, children: t("loading") });
+		  }
+		  if (signOutFailed) {
+		    return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { style: { paddingTop: "4px" }, children: [
+		      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("h3", { style: { ...TYPE.heading, margin: "0 0 8px" }, children: t("signout.failed.title") }),
+		      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { style: { ...DESC, margin: "0 0 16px" }, children: t("signout.failed.body") }),
+		      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Button, { variant: "primary", onClick: () => {
+		        location.href = BASE + "/login";
+		      }, children: t("signout.failed.action") })
+		    ] });
 		  }
 		  const notice = updateNotice(versionInfo?.update, t, versionInfo?.repository ?? "");
 		  const secureState = cookieSecureState(cookieSecure, isHttps ? "https:" : "http:");

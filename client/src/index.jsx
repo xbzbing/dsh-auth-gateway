@@ -38,7 +38,7 @@ import { afterCheckAttempt, readVersion, updateNotice } from './update-notice.js
 import { cookieSecureState, cookieSecureEffective } from './cookie-secure.js'
 import { NS, en, zh } from './locales.js'
 import { CARD_TITLE, DESC, T, TYPE } from './styles.js'
-import { StatusBanner } from './ui.jsx'
+import { Button, StatusBanner } from './ui.jsx'
 import { OtpCard } from './otp-card.jsx'
 import { PasswordCard } from './password-card.jsx'
 import { SessionCard } from './session-card.jsx'
@@ -64,6 +64,7 @@ const PERSIST_FAILURE_CODES = {
   'too-many-attempts': 'too-many-attempts',
   'storage-unavailable': 'storage-unavailable',
   'storage-failed': 'storage-failed',
+  'onboarding-required': 'onboarding',
 }
 
 /**
@@ -111,6 +112,10 @@ function UserSettingsPanel({ api, t }) {
   const [persistPassword, setPersistPassword] = useState('')
   const [persistSaving, setPersistSaving] = useState(false)
   const [persistHint, setPersistHint] = useState(null)
+  // Set when a sign-out could not be made durable: the cookie is already gone
+  // server-side, so the panel's data is dead and a second click cannot retry
+  // the revocation. Render a terminal notice instead of a "signed in" card.
+  const [signOutFailed, setSignOutFailed] = useState(false)
   /** Normalize a policy value from the gateway ('auto' | true | false) —
    * lookalikes fall back to 'auto', mirroring the gateway's own rule. */
   const normalizeMode = (v) => (v === true || v === false ? v : 'auto')
@@ -308,7 +313,9 @@ function UserSettingsPanel({ api, t }) {
 
   /** POST the decision with the current password, then adopt the server's answer. */
   async function confirmPersistence() {
-    if (persistPassword.length === 0) return
+    // An in-flight save must not be started twice: a repeated Enter/click
+    // would POST twice, rewrite the record and spend the wrong-password budget.
+    if (persistSaving || persistPassword.length === 0) return
     setPersistSaving(true)
     setPersistHint(null)
     try {
@@ -318,14 +325,15 @@ function UserSettingsPanel({ api, t }) {
         setPersistSource(data.sessionPersistenceSource === 'panel' ? 'panel' : 'deployment')
         setPersistConfirmOpen(false)
         setPersistPassword('')
-        // `durable: false` is a degraded success (disk problem): the decision
-        // is saved, the sessions stay valid, but the file is not in sync yet.
-        setPersistHint({
-          tone: data.durable === false ? 'warn' : 'success',
-          text: data.durable === false
-            ? t('persist.saved.degraded')
-            : (data.sessionPersistence === true ? t('persist.saved.on') : t('persist.saved.off')),
-        })
+        // `durable: false` is a degraded success (disk problem). Its meaning
+        // depends on the direction: a failed ENABLE means the table is not on
+        // disk yet, a failed DISABLE means tickets may still be on disk.
+        const on = data.sessionPersistence === true
+        const degraded = data.durable === false
+        const key = degraded
+          ? (on ? 'persist.saved.degraded.on' : 'persist.saved.degraded.off')
+          : (on ? 'persist.saved.on' : 'persist.saved.off')
+        setPersistHint({ tone: degraded ? 'warn' : 'success', text: t(key) })
       } else {
         const code = PERSIST_FAILURE_CODES[data?.error] ?? 'network'
         setPersistHint({ tone: 'warn', text: t(`persist.failed.${code}`) })
@@ -358,6 +366,7 @@ function UserSettingsPanel({ api, t }) {
   }
 
   async function disableOTP() {
+    if (disablingOtp) return
     setStatus(null)
     const code = disableOtpCode.trim()
     if (!code) { setStatus({ type: 'error', message: t('error.otpCodeMissing') }); return }
@@ -367,14 +376,26 @@ function UserSettingsPanel({ api, t }) {
     try {
       const data = await api.disableOtp(body)
       if (data.ok) {
-        setStatus({ type: 'success', message: t('status.otpDisabled') })
         setOtpEnabled(false)
         setShowDisableOtp(false)
         setDisableOtpCode('')
+        // Disabling 2FA revokes EVERY session, including this one: a ticket
+        // issued under a stronger policy must not survive a weaker one. The
+        // cookie is already cleared server-side, so say what happened and go
+        // back to the login page instead of leaving a panel whose every call
+        // now answers 401.
+        if (data.sessionRevoked === true) {
+          setStatus({ type: 'success', message: t('status.otpDisabledSignIn') })
+          setTimeout(() => { location.href = BASE + '/login' }, 1500)
+          return
+        }
+        setStatus({ type: 'success', message: t('status.otpDisabled') })
       } else {
         const message = data.error === 'invalid-otp'
           ? t('error.disableOtpInvalid')
-          : t('error.disableOtp', { message: data.error || t('error.unknown') })
+          : data.error === 'otp-disable-failed'
+            ? t('error.disableOtpStorage')
+            : t('error.disableOtp', { message: data.error || t('error.unknown') })
         setStatus({ type: 'error', message })
       }
     } catch (err) { setStatus({ type: 'error', message: t('error.disableOtp', { message: err.message }) }) }
@@ -435,25 +456,40 @@ function UserSettingsPanel({ api, t }) {
   async function logout() {
     try {
       const data = await api.logout()
-      // A 500 here means the revocation could NOT be made durable (the ticket
-      // may still be on disk and would come back on the next boot). Redirecting
-      // anyway would report that as a clean logout, so say so instead. The
-      // cookie is cleared server-side either way, so this browser is out.
-      if (data?.ok !== true) {
-        setStatus({
-          type: 'error',
-          message: data?.error === 'session-revoke-failed'
-            ? t('error.logoutNotDurable')
-            : t('error.logout', { message: data?.error || t('error.unknown') }),
-        })
+      if (data?.ok === true) {
+        location.href = BASE + '/login'
         return
       }
-      location.href = BASE + '/login'
+      if (data?.error === 'session-revoke-failed') {
+        // The cookie was cleared server-side, but the on-disk table may still
+        // name this ticket. The panel is already useless (every call answers
+        // 401) and a second click cannot retry the revocation — the handler
+        // sees no live session and answers 200 without touching the file — so
+        // switch to a terminal notice that states exactly what is left.
+        setSignOutFailed(true)
+        return
+      }
+      setStatus({ type: 'error', message: t('error.logout', { message: data?.error || t('error.unknown') }) })
     } catch (err) { setStatus({ type: 'error', message: t('error.logout', { message: err.message }) }) }
   }
 
   if (loading) {
     return <div style={{ padding: '24px 0', fontSize: '13px', lineHeight: '20px', color: T.textSecondary }}>{t('loading')}</div>
+  }
+
+  // Sign-out could not be made durable: this browser is out (the cookie is
+  // gone), the tickets may not be. Nothing else on the panel can work any
+  // more, so this is the whole view.
+  if (signOutFailed) {
+    return (
+      <div style={{ paddingTop: '4px' }}>
+        <h3 style={{ ...TYPE.heading, margin: '0 0 8px' }}>{t('signout.failed.title')}</h3>
+        <p style={{ ...DESC, margin: '0 0 16px' }}>{t('signout.failed.body')}</p>
+        <Button variant="primary" onClick={() => { location.href = BASE + '/login' }}>
+          {t('signout.failed.action')}
+        </Button>
+      </div>
+    )
   }
 
   // The single notice the About card shows (null when nothing is known).

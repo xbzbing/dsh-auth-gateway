@@ -33,8 +33,8 @@ export function OtpCard({
           <input
             type="text" placeholder={t('otp.codePlaceholder')}
             value={code} onChange={(e) => onCodeChange(e.target.value)}
-            style={INPUT} autoFocus {...focusProps}
-            onKeyDown={(e) => { if (e.key === 'Enter') onDisable() }}
+            style={INPUT} autoFocus disabled={disabling} {...focusProps}
+            onKeyDown={(e) => { if (e.key === 'Enter' && !disabling && code.trim()) onDisable() }}
           />
           <div style={ROW}>
             <Button variant="danger" onClick={onDisable} disabled={disabling}>

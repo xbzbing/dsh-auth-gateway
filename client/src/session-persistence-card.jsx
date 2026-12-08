@@ -71,8 +71,15 @@ export function SessionPersistenceCard({
             onChange={(e) => onPasswordChange(e.target.value)}
             style={INPUT}
             autoFocus
+            disabled={saving}
             {...focusProps}
-            onKeyDown={(e) => { if (e.key === 'Enter') onConfirm() }}
+            // Enter must obey the same in-flight rule as the button: a second
+            // submit while the first is saving would POST twice (two record
+            // writes, and a duplicate wrong-password attempt when the password
+            // is wrong).
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !saving && password.length > 0) onConfirm()
+            }}
           />
           <div style={ROW}>
             <Button variant="primary" onClick={onConfirm} disabled={saving || password.length === 0}>

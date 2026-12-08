@@ -126,9 +126,6 @@ function sessionPersistenceStore(ctx) {
     write: async (enabled) => {
       await ctx.credentials.modifyRecord(SESSION_PERSISTENCE_RECORD, async () => ({ kind: 'grant', payload: { enabled } }))
     },
-    clear: async () => {
-      await ctx.credentials.deleteRecord(SESSION_PERSISTENCE_RECORD)
-    },
   }
 }
 
@@ -340,12 +337,17 @@ export async function apply(ctx, config) {
       'session-persistence-change': '会话持久化设置已变更',
       'session-persistence-change-failed': '会话持久化设置变更失败',
       'session-persist-failed': '会话落盘失败',
+      'session-persistence-restore': '会话持久化启动恢复',
     }[kind] ?? kind
     ctx.logger.info('[dsh-auth-gateway] %s ip=%s%s', label, ip, detail)
     auditLog.append(payload)
   }
 
   // Fail loud on a taken port (misconfiguration), like the webserver does.
+  // Restore the persisted session table BEFORE the listener starts — and
+  // after both sinks above are wired, so a discarded or unreadable table is
+  // warned about and audited instead of vanishing silently.
+  gateway.restorePersistedSessions()
   await gateway.start()
 
   // First run: mint an auto-generated initial password BEFORE the gateway

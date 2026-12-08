@@ -14,15 +14,17 @@
  */
 
 import { test, beforeEach, afterEach } from 'node:test'
+import http from 'node:http'
 import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync, existsSync, chmodSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { SessionStore, SESSION_TTL_SECONDS } from '../lib/auth.js'
+import { LoginGateway } from '../lib/gateway.js'
 import { createSessionPersistence, sessionFilePath, credentialBinding } from '../lib/session-store.js'
-import { setPassword, isInitialPassword } from '../lib/store.js'
+import { setPassword, isInitialPassword, hasPassword, passwordFilePath } from '../lib/store.js'
 import { enableOTP, disableOTP } from '../lib/otp-store.js'
-import { _resetMasterKeyCache } from '../lib/otp-crypto.js'
+import { _resetMasterKeyCache, masterKeyPath } from '../lib/otp-crypto.js'
 
 let home
 
@@ -312,4 +314,82 @@ test('an unwritable credential directory does not break issuing', async () => {
   } finally {
     chmodSync(dir, 0o700)
   }
+})
+
+test('a credential reset kills the persisted table (no resurrection after a restart)', async () => {
+  // `dsh-auth-gateway-reset` deletes password.json while the gateway may still
+  // be running. A long-lived process keeps its sessions in memory, so without
+  // the "no password record at all" gate the next table write would record
+  // them under the absent-password binding and the next boot would restore
+  // them — a reset must invalidate every ticket, not just future ones.
+  //
+  // The gate under test is the one the GATEWAY wires (lib/gateway.js
+  // #newSessionPersistence), so this goes through a real LoginGateway rather
+  // than a hand-written canPersist — otherwise the test would pass even if the
+  // wiring regressed.
+  const upstream = http.createServer((req, res) => { res.writeHead(200); res.end('{}') })
+  await new Promise((resolve) => upstream.listen(0, '127.0.0.1', resolve))
+  const upstreamPort = upstream.address().port
+
+  const gateway = new LoginGateway({
+    listenHost: '127.0.0.1', listenPort: 0,
+    upstreamHost: '127.0.0.1', upstreamPort,
+    sessionPersistence: true,
+  })
+  const audit = []
+  gateway.onAuthEvent = (event) => audit.push(event)
+  gateway.restorePersistedSessions()
+  await gateway.start()
+  try {
+    await setPassword('GoodPass1')
+    const preReset = gateway.sessions.issue()
+    assert.ok(existsSync(sessionFilePath()), 'persistence is armed while a password exists')
+
+    rmSync(passwordFilePath(), { force: true }) // the reset
+    assert.equal(hasPassword(), false)
+
+    // Any later mutation in the same (still running) process must not leave
+    // tickets on disk.
+    gateway.sessions.issue()
+    assert.equal(existsSync(sessionFilePath()), false,
+      'nothing may be persisted while no password record exists')
+    assert.equal(gateway.sessions.isValid(preReset), true, 'memory stays authoritative')
+
+    await gateway.close()
+    const next = new LoginGateway({
+      listenHost: '127.0.0.1', listenPort: 0,
+      upstreamHost: '127.0.0.1', upstreamPort,
+      sessionPersistence: true,
+    })
+    next.restorePersistedSessions()
+    assert.equal(next.sessions.sessions.size, 0, 'no pre-reset ticket may be restored')
+    assert.equal(next.sessions.isValid(preReset), false, 'a pre-reset ticket must never come back')
+    await next.close()
+  } finally {
+    upstream.closeAllConnections()
+    await new Promise((resolve) => upstream.close(resolve))
+  }
+})
+
+test('a session write never mints a master key while an OTP secret exists', async () => {
+  // Silently generating a key here would invalidate otp.json and turn the
+  // diagnosable "master key missing" into "ciphertext corrupted / different
+  // key" — the exact masking AGENTS.md forbids.
+  await setPassword('GoodPass1')
+  await enableOTP({ secret: 'JBSWY3DPEHPK3PXP' })
+  _resetMasterKeyCache()
+  const keyPath = masterKeyPath()
+  rmSync(keyPath, { force: true })
+  _resetMasterKeyCache()
+
+  const reported = []
+  const store = new SessionStore({
+    persistence: createSessionPersistence({ onError: (err) => reported.push(err.message) }),
+    onPersistError: (err, op) => reported.push(`${op}:${err.message}`),
+  })
+  const token = store.issue()
+
+  assert.equal(existsSync(keyPath), false, 'a session write must NOT create a master key')
+  assert.equal(store.isValid(token), true, 'the login itself still works')
+  assert.ok(reported.length > 0, 'the write failure must be reported, not swallowed')
 })

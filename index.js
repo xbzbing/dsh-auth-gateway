@@ -33,7 +33,7 @@ export { Config }
  * panel's cookieSecure override. `connection` orders the gateway after
  * Connection: on dsh >= 0.2.3 Connection exists only once its
  * `connection.authentication` registry does, so the upstream-auth mode is
- * settled when apply runs (docs/zh/adr/0001).
+ * settled when apply runs (docs/adr/0001).
  */
 export const inject = ['webServer', 'credentials', 'settings', 'connection']
 
@@ -134,7 +134,7 @@ function sessionPersistenceStore(ctx) {
  * @param {object} [config] - plugin config from the composition
  */
 export async function apply(ctx, config) {
-  // Upstream authentication, chosen once at startup (docs/zh/adr/0001):
+  // Upstream authentication, chosen once at startup (docs/adr/0001):
   //   dsh >= 0.2.3 — register the gateway's own provider on the official
   //     `connection.authentication` registry; forwards carry a per-process
   //     header credential and no dsh secret is ever read;

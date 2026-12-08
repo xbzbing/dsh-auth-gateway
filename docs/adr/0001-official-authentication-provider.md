@@ -1,7 +1,5 @@
 # ADR-0001：上游认证改用官方 `connection.authentication` 提供者
 
-> 中文文档 | [English](../../en/adr/0001-official-authentication-provider.md)
-
 - 状态：已采纳（0.9.0）
 - 日期：2026-11-23
 - 涉及版本：dsh `0.2.3-alpha.1` 起新增认证提供者注册表；`0.2.2` 及更早没有

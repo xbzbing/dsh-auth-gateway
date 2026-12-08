@@ -16,7 +16,7 @@
 
 `dsh web` 的官方认证只面向本机回环：dsh 0.1.2 起内部 webserver 启用内置浏览器认证（BrowserAuth），但它只是一枚绑定 authority 的 bearer cookie——设计说明写明「没有登出操作」（*"There is no logout operation"*），且「认证不配置 TLS、转发头解释或代理」（*"Authentication does not configure TLS, forwarding-header interpretation, or proxies"*）。dsh 0.2.1 虽为直连场景补上了原生 HTTPS（`--tls-cert` / `--tls-key`）与具体 IP 绑定（CLI 仅拒绝 `0.0.0.0` 等通配地址，接受具体地址字面量），但认证层本身依旧**没有登出、没有密码 / 多因素、没有防爆破、没有登录审计**。本插件以进程内网关的形态补上这层缺失的远程访问认证：对外端口由网关独占，内部 webserver 由 bundle patch 绑定在本地回环，网关是唯一入口。
 
-**官方认证提供者接入（dsh 0.2.3 起）**：0.2.2 及以前，dsh 没有为「在前面再套一层认证网关」预留任何集成通道；0.2.3 起 Connection 新增认证提供者注册表，通道由此打开——webserver 准入时依次询问已注册的提供者，第一个认出凭据者胜出（否则 401），官方 Token 与 remote-connection 都经它接入。网关与 dsh 同进程，直接向注册表注册自己的提供者：回环一跳附带进程内随机生成的凭据，提供者认出即放行，因此不再需要读取密钥记录、复刻 BrowserAuth cookie 的私有格式（动机与取舍见 [ADR-0001](docs/zh/adr/0001-official-authentication-provider.md)）。dsh 0.2.2 及以下沿用 cookie 签发，启动时按版本自动选择。注册表只承担准入核验——登出、密码 / 多因素、防爆破、登录审计仍一概没有，全部由网关补上。
+**官方认证提供者接入（dsh 0.2.3 起）**：0.2.2 及以前，dsh 没有为「在前面再套一层认证网关」预留任何集成通道；0.2.3 起 Connection 新增认证提供者注册表，通道由此打开——webserver 准入时依次询问已注册的提供者，第一个认出凭据者胜出（否则 401），官方 Token 与 remote-connection 都经它接入。网关与 dsh 同进程，直接向注册表注册自己的提供者：回环一跳附带进程内随机生成的凭据，提供者认出即放行，因此不再需要读取密钥记录、复刻 BrowserAuth cookie 的私有格式（动机与取舍见 [ADR-0001](docs/adr/0001-official-authentication-provider.md)）。dsh 0.2.2 及以下沿用 cookie 签发，启动时按版本自动选择。注册表只承担准入核验——登出、密码 / 多因素、防爆破、登录审计仍一概没有，全部由网关补上。
 
 本项目支持 `0.1.5-rc.2 <= dsh <= 0.2.3-alpha.2`；`0.2.2-rc.2` 与 `0.2.3-alpha.2` 已完成隔离 profile 端到端验证。
 
@@ -143,6 +143,7 @@ flowchart LR
 | [docs/zh/DEPLOYMENT.md](docs/zh/DEPLOYMENT.md)（[English](docs/en/DEPLOYMENT.md)） | 端口与监听、LAN 部署、HTTPS 建议、nginx 反向代理、故障排查 |
 | [docs/zh/TROUBLESHOOTING.md](docs/zh/TROUBLESHOOTING.md)（[English](docs/en/TROUBLESHOOTING.md)） | 实机故障案例：域名下模型页不可用、原生依赖构建被拦、bundle 加载失败、版本线凭据格式、跨境超时优化 |
 | [docs/zh/TESTING.md](docs/zh/TESTING.md)（[English](docs/en/TESTING.md)） | 单元测试、端到端（Playwright）、API/WebSocket 门禁验证 |
+| [docs/adr/README.md](docs/adr/README.md) | 架构决策记录（ADR）索引：为什么这样设计、否决了哪些替代方案（仅中文） |
 | [docs/DEVELOPMENT.md](docs/zh/DEVELOPMENT.md)（[English](docs/en/DEVELOPMENT.md)） | 架构说明、构建、开发统计 |
 
 ## 致谢

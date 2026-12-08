@@ -18,7 +18,7 @@ import { test, before, after, beforeEach, afterEach } from 'node:test'
 import assert from 'node:assert/strict'
 import http from 'node:http'
 import net from 'node:net'
-import { chmodSync, mkdtempSync, existsSync, rmSync } from 'node:fs'
+import { chmodSync, mkdtempSync, existsSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { LoginGateway } from '../lib/gateway.js'
@@ -632,4 +632,62 @@ test('teardown is bounded and retires the session writer', async () => {
   socket.destroy()
 
   assert.equal(gateway.sessions.revokeAll(), false, 'a retired instance cannot touch the file')
+})
+
+test('teardown waits for a login that is already inside the handler', async () => {
+  await stopGateway()
+  await startGateway({ sessionPersistence: true })
+  await login()
+
+  // Record when the table write lands. The login below is admitted and then
+  // sits inside the async password check when close() starts; without the
+  // drain it would write AFTER teardown resolved — i.e. into the table the
+  // next gateway instance owns.
+  const half = gateway.sessionPersistence
+  const realSave = half.save
+  const writes = []
+  half.save = (rows) => {
+    writes.push({ at: Date.now(), rows })
+    return realSave(rows)
+  }
+
+  const pending = request('/login/auth', { method: 'POST', body: { password: PASSWORD } })
+  pending.catch(() => {})
+  await new Promise((resolve) => setTimeout(resolve, 8))
+
+  await gateway.close()
+  const closedAt = Date.now()
+  await pending.catch(() => {})
+
+  assert.ok(writes.length > 0, 'the admitted login must still reach its table write')
+  const last = writes[writes.length - 1]
+  assert.ok(last.rows.length > 0, 'the write must carry the new session, not an empty table')
+  assert.ok(last.at <= closedAt,
+    'teardown resolved before the admitted handler finished: its write landed after close')
+})
+
+test('a failed invalidation is audited as a discard failure, not a load failure', async () => {
+  await stopGateway()
+  await startGateway({ sessionPersistence: true })
+  await login()
+  assert.ok(existsSync(sessionFilePath()))
+  // Corrupt the table AND make it impossible to delete, then boot: the load
+  // must be reported as a load failure, and the failed delete as a discard —
+  // that distinction is what tells an operator the tickets are still there.
+  writeFileSync(sessionFilePath(), 'not json', { mode: 0o600 })
+  await gateway.close()
+
+  const dir = join(home, 'auth-gateway')
+  chmodSync(dir, 0o500)
+  try {
+    await startGateway({ sessionPersistence: true, reuseHome: true })
+    const reasons = audit
+      .filter((event) => event.kind === 'session-persist-failed')
+      .map((event) => event.reason)
+    assert.ok(reasons.includes('load'), 'the unreadable table is a load failure')
+    assert.ok(reasons.includes('discard'), 'the failed invalidation must not masquerade as a load failure')
+    assert.ok(existsSync(sessionFilePath()), 'the file really is still there')
+  } finally {
+    chmodSync(dir, 0o700)
+  }
 })

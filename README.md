@@ -56,7 +56,7 @@ dsh plugin --profile web remove dsh-auth-gateway
 - **真实请求拦截**：未认证 `/api/*` 返回 401、页面类路径 302 到登录页、WebSocket 升级直接拒绝；**上游自有的一次性握手路径**（`publicPaths`，默认 `/oauth/callback`）是唯一的**匿名上游握手**例外（公开静态资产本就匿名放行）——dsh 账号登录的回调由平台以**跨站顶层导航**回跳，浏览器必然不带会话 Cookie，见 [SECURITY.md](docs/zh/SECURITY.md#匿名可达的上游握手路径)；认证通过后请求透明转发（Host/Origin 规范化，兼容内部 trust fence）；
 - **登录审计**：登录成功 / 失败 / 登出 / 改密与暴力破解告警（锁定/限流）均输出审计日志（`ctx.logger.info`/`warn`，含来源 IP 与失败原因，不记录任何凭据），并**持久化落盘** `$DSH_HOME/auth-gateway/log/audit.log`（JSONL，按天轮转、保留 90 天），形成完整可审计闭环；
 - **多层防爆破**：密码失败按来源锁定（默认 5 次/5 分钟）+ 全局速率限制（默认 60 次/分钟）+ OTP/备份码独立限流（默认 10 次/分钟），scrypt 在 libuv 线程池异步执行，登录洪峰不阻塞事件循环；
-- **会话管理**：内存 256-bit token（30 天），HttpOnly + SameSite=Strict Cookie，修改密码/禁用 OTP 吊销全部会话；
+- **会话管理**：256-bit token（30 天），HttpOnly + SameSite=Strict Cookie，修改密码/禁用 OTP 吊销全部会话。默认会话只在内存中（dsh 重启后全员下线）；可选开启持久化（`sessionPersistence` / 面板开关，需密码重验证），会话表以 AES-256-GCM 密封落盘，并绑定密码与 OTP 指纹——凭据一变即整表失效，吊销写盘失败也不会复活旧票据；
 - **合规形态**：host-only 插件（零构建、零运行时依赖）+ 可选 client 半（设置面板，源码构建），主体全部经 dsh 官方扩展点（`ctx.effect`、`webServer.tapIndex`、`ctx.slots`）；唯有一项记录在案的安全例外——LAN trust（为域名/反代访问下模型设置页可用而对 connection 注册做最小介入，见 [TROUBLESHOOTING §1](docs/zh/TROUBLESHOOTING.md)）。
 
 ## 本插件不做的事情
@@ -127,6 +127,7 @@ flowchart LR
 | `otpIssuer` / `otpPeriod` / `otpDigits` / `otpWindow` | `dsh-auth-gateway` / `30` / `6` / `1` | TOTP 参数（显示名、周期、位数、窗口） |
 | `backupCodeCount` / `backupCodeLength` | `10` / `8` | 备份代码数量与长度 |
 | `updateCheck` | `false` | 打开「认证设置 → 关于」时**自动**检查新版本。默认关闭：全新安装不发起任何对外请求。置 `true` 后在面板打开时自动查询一次公共 npm registry 的 `latest`（本插件唯一的对外请求，成功缓存 6h / 失败 15min，超时 3s，不含任何凭据）。**无论此项如何**，面板上的「检查更新」按钮都可手动发起一次检查 |
+| `sessionPersistence` | `false` | 是否让会话表在 dsh 重启后仍然有效。默认关闭（会话只在内存中，重启即全员下线）。置 `true` 后会话表写入 `$DSH_HOME/auth-gateway/sessions.json`（AES-256-GCM 密封、0600、原子写），启动时恢复未过期条目。**面板可直接修改**（「认证设置 → 会话持久化」，需重新输入当前密码）：覆盖值持久化于凭据记录并优先于部署配置。主密钥与密文同目录，整目录/整机备份泄漏等同泄漏票据——需真正隔离请用 `DSH_AUTH_GATEWAY_MASTER_KEY` 注入主密钥。修改密码或启停 OTP 会使全部票据失效；详见 [SECURITY.md](docs/zh/SECURITY.md)「已知限制」 |
 
 ## 安全模型
 

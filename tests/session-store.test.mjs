@@ -66,8 +66,8 @@ test('a new process restores token, TTL and the OTP-verified flag', async () => 
   first.markOTPVerified(token)
 
   // "Restart": a brand-new store over the same $DSH_HOME.
-  const restored = new SessionStore()
-  restored.setPersistence(createSessionPersistence(), { restore: true })
+  const restored = new SessionStore({ persistence: createSessionPersistence(), persistenceEnabled: false })
+  restored.enablePersistence({ restore: true })
 
   assert.equal(restored.isValid(token), true, 'the token must survive a restart')
   assert.equal(restored.isOTPVerified(token), true, '2FA must not be asked again')
@@ -94,8 +94,8 @@ test('a revoked token does not come back after a restart', async () => {
   const drop = store.issue()
   assert.equal(store.revoke(drop), true, 'the revocation must be durable')
 
-  const next = new SessionStore()
-  next.setPersistence(createSessionPersistence(), { restore: true })
+  const next = new SessionStore({ persistence: createSessionPersistence(), persistenceEnabled: false })
+  next.enablePersistence({ restore: true })
   assert.equal(next.isValid(drop), false, 'a revoked token must not be restored')
   assert.equal(next.isValid(keep), true, 'the other session survives')
 })
@@ -109,8 +109,8 @@ test('revokeAll deletes the file, so nothing is left to restore', async () => {
   assert.equal(store.revokeAll(), true)
   assert.equal(existsSync(sessionFilePath()), false, 'an empty table leaves no file')
 
-  const next = new SessionStore()
-  next.setPersistence(createSessionPersistence(), { restore: true })
+  const next = new SessionStore({ persistence: createSessionPersistence(), persistenceEnabled: false })
+  next.enablePersistence({ restore: true })
   assert.equal(next.sessions.size, 0)
 })
 
@@ -126,8 +126,8 @@ test('a failed revocation write invalidates the file and reports durability', as
     clear: () => real.clear(),
     discard: (reason) => real.discard(reason),
   }
-  const store = new SessionStore({ persistence: failing })
-  store.setPersistence(failing, { restore: true })
+  const store = new SessionStore({ persistence: failing, persistenceEnabled: false })
+  store.enablePersistence({ restore: true })
   assert.equal(store.isValid(token), true)
 
   assert.equal(store.revoke(token), true, 'invalidation makes the revocation durable')
@@ -160,14 +160,14 @@ test('a password change invalidates the persisted table even if the write failed
     clear: () => { throw new Error('EIO') },
     discard: () => false,
   }
-  const broken = new SessionStore({ persistence: failing })
-  broken.setPersistence(failing, { restore: true })
+  const broken = new SessionStore({ persistence: failing, persistenceEnabled: false })
+  broken.enablePersistence({ restore: true })
   await setPassword('GoodPass2')
   assert.equal(broken.revokeAll(), false, 'the write failed…')
   assert.ok(existsSync(sessionFilePath()), '…so the stale file is still there')
 
-  const next = new SessionStore()
-  next.setPersistence(createSessionPersistence(), { restore: true })
+  const next = new SessionStore({ persistence: createSessionPersistence(), persistenceEnabled: false })
+  next.enablePersistence({ restore: true })
   assert.equal(next.isValid(token), false,
     'the stale file must be discarded: its password fingerprint no longer matches')
 })
@@ -178,13 +178,13 @@ test('enabling or disabling OTP invalidates the persisted table', async () => {
   const token = store.issue()
 
   await enableOTP({ secret: 'JBSWY3DPEHPK3PXP' })
-  const afterEnable = new SessionStore()
-  afterEnable.setPersistence(createSessionPersistence(), { restore: true })
+  const afterEnable = new SessionStore({ persistence: createSessionPersistence(), persistenceEnabled: false })
+  afterEnable.enablePersistence({ restore: true })
   assert.equal(afterEnable.isValid(token), false, 'a new second factor must invalidate old tickets')
 
   disableOTP()
-  const afterDisable = new SessionStore()
-  afterDisable.setPersistence(createSessionPersistence(), { restore: true })
+  const afterDisable = new SessionStore({ persistence: createSessionPersistence(), persistenceEnabled: false })
+  afterDisable.enablePersistence({ restore: true })
   assert.equal(afterDisable.sessions.size, 0)
 })
 
@@ -196,8 +196,8 @@ test('a session that still owes onboarding is never written', async () => {
 
   // The snapshot excludes it, so a save must not resurrect an onboarding
   // session (that would keep the one-time initial password valid forever).
-  const next = new SessionStore()
-  next.setPersistence(createSessionPersistence(), { restore: true })
+  const next = new SessionStore({ persistence: createSessionPersistence(), persistenceEnabled: false })
+  next.enablePersistence({ restore: true })
   assert.equal(next.isValid(token), false)
 })
 
@@ -215,8 +215,8 @@ test('nothing is persisted while the initial password is still in use', async ()
   await setPassword('GoodPass2')
   const token = store.issue()
   assert.ok(existsSync(sessionFilePath()), 'persistence resumes after onboarding')
-  const next = new SessionStore()
-  next.setPersistence(createSessionPersistence(), { restore: true })
+  const next = new SessionStore({ persistence: createSessionPersistence(), persistenceEnabled: false })
+  next.enablePersistence({ restore: true })
   assert.equal(next.isValid(token), true)
 })
 
@@ -283,18 +283,18 @@ test('a save that cannot write degrades to memory and keeps serving', async () =
   assert.equal(reported[0][0], 'issue')
 })
 
-test('detachPersistence deletes the file (turning the feature off leaves nothing)', async () => {
+test('disabling persistence deletes the file (turning the feature off leaves nothing)', async () => {
   await setPassword('GoodPass1')
   const store = new SessionStore({ persistence: createSessionPersistence() })
   const token = store.issue()
   assert.ok(existsSync(sessionFilePath()))
 
-  assert.equal(store.detachPersistence(), true)
+  assert.equal(store.disablePersistence(), true)
   assert.equal(existsSync(sessionFilePath()), false)
   assert.equal(store.isValid(token), true, 'the live session is untouched')
 
-  const next = new SessionStore()
-  next.setPersistence(createSessionPersistence(), { restore: true })
+  const next = new SessionStore({ persistence: createSessionPersistence(), persistenceEnabled: false })
+  next.enablePersistence({ restore: true })
   assert.equal(next.isValid(token), false, 'nothing may be restored after disabling')
 })
 
@@ -392,4 +392,98 @@ test('a session write never mints a master key while an OTP secret exists', asyn
   assert.equal(existsSync(keyPath), false, 'a session write must NOT create a master key')
   assert.equal(store.isValid(token), true, 'the login itself still works')
   assert.ok(reported.length > 0, 'the write failure must be reported, not swallowed')
+})
+
+test('turning persistence off retries the delete after a failed one', async () => {
+  await setPassword('GoodPass1')
+  const real = createSessionPersistence()
+  let failures = 1
+  const flaky = {
+    load: () => real.load(),
+    save: (rows) => real.save(rows),
+    clear: () => real.clear(),
+    discard: (reason) => {
+      if (failures > 0) { failures -= 1; return false }
+      return real.discard(reason)
+    },
+  }
+  const store = new SessionStore({ persistence: flaky })
+  store.issue()
+  assert.ok(existsSync(sessionFilePath()))
+
+  assert.equal(store.disablePersistence(), false, 'the first delete fails')
+  assert.ok(existsSync(sessionFilePath()), 'the ticket is still on disk')
+  // The retry must ACTUALLY delete, not short-circuit on "already detached"
+  // and report a durability it never achieved.
+  assert.equal(store.disablePersistence(), true, 'the retry must not short-circuit')
+  assert.equal(existsSync(sessionFilePath()), false)
+})
+
+test('a store with persistence off drops a table left by an earlier ON state', async () => {
+  await setPassword('GoodPass1')
+  const on = new SessionStore({ persistence: createSessionPersistence() })
+  on.issue()
+  assert.ok(existsSync(sessionFilePath()))
+
+  // A later boot whose effective decision is OFF must clean up, otherwise a
+  // subsequent ON start would restore tickets the operator believed were gone.
+  const off = new SessionStore({ persistence: createSessionPersistence(), persistenceEnabled: false })
+  assert.equal(off.dropPersistedTable(), true)
+  assert.equal(existsSync(sessionFilePath()), false)
+
+  const later = new SessionStore({ persistence: createSessionPersistence(), persistenceEnabled: false })
+  later.enablePersistence({ restore: true })
+  assert.equal(later.sessions.size, 0, 'nothing is left for a later ON boot')
+})
+
+test('an unreadable credential state discards the table instead of keeping it for later', async () => {
+  await setPassword('GoodPass1')
+  const store = new SessionStore({ persistence: createSessionPersistence() })
+  const token = store.issue()
+  assert.ok(existsSync(sessionFilePath()))
+
+  const path = passwordFilePath()
+  const original = readFileSync(path, 'utf8')
+  writeFileSync(path, '{ not json', { mode: 0o600 })
+  try {
+    const reported = []
+    const persistence = createSessionPersistence({ onError: (err, op) => reported.push(op) })
+    const restored = new SessionStore({ persistence, persistenceEnabled: false })
+    restored.enablePersistence({ restore: true })
+    assert.equal(restored.isValid(token), false)
+    assert.deepEqual(reported, ['load'], 'the gate failure is reported as a load failure')
+    assert.equal(existsSync(sessionFilePath()), false,
+      'the file must be deleted, not deferred until the credential file looks healthy again')
+  } finally {
+    writeFileSync(path, original, { mode: 0o600 })
+  }
+
+  const next = new SessionStore({ persistence: createSessionPersistence(), persistenceEnabled: false })
+  next.enablePersistence({ restore: true })
+  assert.equal(next.isValid(token), false, 'the old ticket must not come back')
+})
+
+test('a frozen store performs no further disk effects', async () => {
+  await setPassword('GoodPass1')
+  const store = new SessionStore({ persistence: createSessionPersistence() })
+  const token = store.issue()
+  const before = readFileSync(sessionFilePath(), 'utf8')
+
+  store.freeze()
+  assert.equal(store.revoke(token), false, 'a retired instance cannot promise durability')
+  assert.equal(store.persistNow(), false)
+  assert.equal(store.disablePersistence(), false)
+  store.issue()
+  assert.equal(readFileSync(sessionFilePath(), 'utf8'), before, 'the file stays untouched')
+})
+
+test('markOTPVerified can skip the write so activation cannot re-seal old tickets', async () => {
+  await setPassword('GoodPass1')
+  const store = new SessionStore({ persistence: createSessionPersistence() })
+  const token = store.issue()
+  const before = readFileSync(sessionFilePath(), 'utf8')
+
+  store.markOTPVerified(token, { persist: false })
+  assert.equal(store.isOTPVerified(token), true, 'the live flag still flips')
+  assert.equal(readFileSync(sessionFilePath(), 'utf8'), before, 'the on-disk table is untouched')
 })

@@ -17,13 +17,16 @@
 import { test, before, after, beforeEach, afterEach } from 'node:test'
 import assert from 'node:assert/strict'
 import http from 'node:http'
+import net from 'node:net'
 import { chmodSync, mkdtempSync, existsSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { LoginGateway } from '../lib/gateway.js'
+import { loginPageHtml } from '../lib/login-page.js'
 import { setPassword } from '../lib/store.js'
-import { enableOTP } from '../lib/otp-store.js'
+import { enableOTP, getOTPStatus, getOTPSecret } from '../lib/otp-store.js'
 import { sessionFilePath } from '../lib/session-store.js'
+import { generateTOTP } from '../lib/totp.js'
 import { _resetMasterKeyCache } from '../lib/otp-crypto.js'
 
 const PASSWORD = 'GoodPass1'
@@ -438,4 +441,195 @@ test('a non-durable logout answers 500 and still clears the cookie', async () =>
   } finally {
     chmodSync(dir, 0o700)
   }
+})
+
+test('enabling OTP never re-seals a pre-enable ticket under the new binding', async () => {
+  await stopGateway()
+  await startGateway({ sessionPersistence: true })
+  const cookieA = await login()
+  const loginB = await request('/login/auth', { method: 'POST', body: { password: PASSWORD } })
+  const cookieB = cookieValue(loginB.headers)
+  const tokenA = cookieA.split('=')[1]
+  const tokenB = cookieB.split('=')[1]
+  assert.ok(existsSync(sessionFilePath()), 'both sessions are on disk while 2FA is off')
+
+  // Record every table write together with the OTP state at that moment. The
+  // invariant: once the binding says "OTP enabled", no write may still name a
+  // ticket minted while it was off — such a write would survive a crash and
+  // restore a pre-2FA session after the restart.
+  const writes = []
+  const half = gateway.sessionPersistence
+  const realSave = half.save
+  half.save = (rows) => {
+    writes.push({ rows, otpEnabled: getOTPStatus().enabled })
+    return realSave(rows)
+  }
+
+  const enable = await request('/otp/enable', { method: 'POST', cookie: cookieA })
+  assert.equal(enable.status, 200)
+  const secret = JSON.parse(enable.body).secret
+  const verify = await request('/otp/verify-setup', {
+    method: 'POST', cookie: cookieA, body: { otp: generateTOTP(secret) },
+  })
+  assert.equal(verify.status, 200)
+  assert.equal(JSON.parse(verify.body).sessionRevoked, true)
+
+  const leaked = writes.filter((w) => w.otpEnabled
+    && w.rows.some((row) => row.token === tokenA || row.token === tokenB))
+  assert.deepEqual(leaked, [], 'no pre-enable ticket may be written under the new binding')
+  assert.equal(existsSync(sessionFilePath()), false, 'the pre-2FA table is deleted')
+
+  // Every session issued before the second factor is gone.
+  assert.equal((await request('/login-api/settings', { cookie: cookieA })).status, 401)
+  assert.equal((await request('/login-api/settings', { cookie: cookieB })).status, 401)
+})
+
+test('disabling OTP revokes every session and deletes the persisted table', async () => {
+  await stopGateway()
+  await startGateway({ sessionPersistence: true })
+  const cookieA = await login()
+  const { backupCodes } = await enableOTP({ backupCodeCount: 3 })
+
+  // A is half-authenticated now: finish its 2FA step, then open a second,
+  // fully verified session with a one-time backup code.
+  const verified = await request('/otp/verify', {
+    method: 'POST', cookie: cookieA,
+    body: { otp: generateTOTP(getOTPSecret()) },
+  })
+  assert.equal(verified.status, 200)
+  const loginB = await request('/login/auth', {
+    method: 'POST', body: { password: PASSWORD, backupCode: backupCodes[0] },
+  })
+  assert.equal(loginB.status, 200)
+  const cookieB = cookieValue(loginB.headers)
+  assert.ok(existsSync(sessionFilePath()))
+
+  // The NEXT step's code: verification above consumed the current one and the
+  // login watermark rejects a replay (disabling ignores it, but the window is
+  // still only ±1 step).
+  const off = await request('/otp/disable', {
+    method: 'POST', cookie: cookieA,
+    body: { otp: generateTOTP(getOTPSecret(), { timestamp: Date.now() + 30000 }) },
+  })
+  assert.equal(off.status, 200)
+  assert.equal(JSON.parse(off.body).sessionRevoked, true, 'the response must flag the revocation')
+  const cleared = (Array.isArray(off.headers['set-cookie'])
+    ? off.headers['set-cookie'] : [off.headers['set-cookie']]).join('; ')
+  assert.ok(cleared.includes('Max-Age=0'), 'the caller cookie is cleared')
+
+  // Both sessions (the one that disabled 2FA included) are dead, and the
+  // per-address table no longer exists on disk.
+  assert.equal((await request('/login-api/settings', { cookie: cookieA })).status, 401)
+  assert.equal((await request('/login-api/settings', { cookie: cookieB })).status, 401)
+  assert.equal(existsSync(sessionFilePath()), false)
+
+  // A restart cannot revive either ticket, and password-only login works again.
+  await restartGateway({ sessionPersistence: true })
+  assert.equal((await request('/api/whatever', { method: 'POST', cookie: cookieA, body: {} })).status, 401)
+  assert.equal((await request('/api/whatever', { method: 'POST', cookie: cookieB, body: {} })).status, 401)
+  const plain = await request('/login/auth', { method: 'POST', body: { password: PASSWORD } })
+  assert.equal(plain.status, 200, 'OTP is off, so the password alone signs in')
+})
+
+test('a restart with persistence off deletes the table left by an ON run', async () => {
+  await stopGateway()
+  await startGateway({ sessionPersistence: true })
+  const cookie = await login()
+  assert.ok(existsSync(sessionFilePath()))
+
+  // The effective decision is OFF on the next boot: the leftover file must be
+  // removed, not merely ignored, so a later ON start cannot restore it.
+  await restartGateway({ sessionPersistence: false })
+  assert.equal(existsSync(sessionFilePath()), false, 'an OFF boot must clean up')
+  assert.equal((await request('/api/whatever', { method: 'POST', cookie, body: {} })).status, 401)
+})
+
+test('a failed disable can be retried and then really deletes the file', async () => {
+  const store = memoryStore()
+  await stopGateway()
+  await startGateway({ store })
+  const cookie = await login()
+  const enabled = await request('/login-api/session-persistence', {
+    method: 'POST', cookie, body: { enabled: true, password: PASSWORD },
+  })
+  assert.equal(JSON.parse(enabled.body).durable, true)
+  assert.ok(existsSync(sessionFilePath()))
+
+  const dir = join(home, 'auth-gateway')
+  chmodSync(dir, 0o500)
+  try {
+    const first = await request('/login-api/session-persistence', {
+      method: 'POST', cookie, body: { enabled: false, password: PASSWORD },
+    })
+    assert.equal(first.status, 200)
+    assert.equal(JSON.parse(first.body).durable, false, 'the delete failed, so say so')
+    assert.ok(existsSync(sessionFilePath()), 'the tickets are still on disk')
+  } finally {
+    chmodSync(dir, 0o700)
+  }
+
+  // The retry must delete for real: the panel is allowed to report durable
+  // only when the file is actually gone (a short-circuit on "already off"
+  // would be the bug this test exists for).
+  const second = await request('/login-api/session-persistence', {
+    method: 'POST', cookie, body: { enabled: false, password: PASSWORD },
+  })
+  assert.equal(second.status, 200)
+  assert.equal(JSON.parse(second.body).durable, true)
+  assert.equal(existsSync(sessionFilePath()), false)
+})
+
+test('a locked address cannot flip the switch even with the correct password', async () => {
+  const store = memoryStore()
+  await stopGateway()
+  await startGateway({ store })
+  const cookie = await login()
+
+  // Default policy: five failures lock the address (shared with /login/auth).
+  for (let i = 0; i < 5; i += 1) {
+    await request('/login-api/session-persistence', {
+      method: 'POST', cookie, body: { enabled: true, password: `wrong-${i}` },
+    })
+  }
+  const correct = await request('/login-api/session-persistence', {
+    method: 'POST', cookie, body: { enabled: true, password: PASSWORD },
+  })
+  assert.equal(correct.status, 429, 'the lock must be read before the password check')
+  assert.equal(JSON.parse(correct.body).error, 'too-many-attempts')
+  assert.equal(store.value, null, 'a locked address must not write the decision')
+
+  const relogin = await request('/login/auth', { method: 'POST', body: { password: PASSWORD } })
+  assert.equal(relogin.status, 429, 'the same lock still guards /login/auth')
+})
+
+test('the login page surfaces a non-durable sign-out instead of reloading silently', () => {
+  const zh = loginPageHtml({ mode: 'change', locale: 'zh' })
+  assert.ok(zh.includes('session-revoke-failed'), 'the page dictionary explains the 500')
+  assert.ok(zh.includes('磁盘吊销未完成'), 'the terminal notice is on the page')
+  const en = loginPageHtml({ mode: 'change', locale: 'en' })
+  assert.ok(en.includes('session-revoke-failed'))
+  assert.ok(en.includes('revocation was not completed on disk'))
+})
+
+test('teardown is bounded and retires the session writer', async () => {
+  await stopGateway()
+  await startGateway({ sessionPersistence: true })
+  await login()
+
+  // A request the server admitted but whose body never arrives: teardown must
+  // not wait on it forever (the drain is bounded), and the retired store must
+  // not be able to write the file the next instance owns.
+  const socket = net.connect(gatewayPort, '127.0.0.1')
+  socket.on('error', () => {})
+  socket.write('POST /login/auth HTTP/1.1\r\nHost: test-host:3080\r\n'
+    + 'Content-Type: application/json\r\nContent-Length: 64\r\n\r\n')
+  await new Promise((resolve) => setTimeout(resolve, 50))
+
+  const started = Date.now()
+  await gateway.close()
+  const elapsed = Date.now() - started
+  assert.ok(elapsed < 3000, `teardown must stay bounded, took ${elapsed}ms`)
+  socket.destroy()
+
+  assert.equal(gateway.sessions.revokeAll(), false, 'a retired instance cannot touch the file')
 })

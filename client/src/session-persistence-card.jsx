@@ -60,8 +60,11 @@ export function SessionPersistenceCard({
           stands between the click and the write. */}
       {confirmOpen && (
         <div style={{ ...INNER_BOX, marginTop: '10px' }}>
-          <div style={FIELD_LABEL}>{t('persist.confirm.label')}</div>
+          <label htmlFor="dsh-auth-gateway-persist-password" style={FIELD_LABEL}>
+            {t('persist.confirm.label')}
+          </label>
           <input
+            id="dsh-auth-gateway-persist-password"
             type="password"
             placeholder={t('persist.confirm.placeholder')}
             value={password}
@@ -81,11 +84,17 @@ export function SessionPersistenceCard({
       )}
 
       {hint !== null && (
-        <p style={{
-          ...DESC_FLUSH,
-          marginTop: '10px',
-          color: hint.tone === 'warn' ? T.danger : T.textSecondary,
-        }}>{hint.text}</p>
+        // A live region: a save result (or a refusal) must reach a screen
+        // reader, not just the eye — the colour alone carries no meaning.
+        <p
+          role="status"
+          aria-live="polite"
+          style={{
+            ...DESC_FLUSH,
+            marginTop: '10px',
+            color: hint.tone === 'warn' ? T.danger : T.textSecondary,
+          }}
+        >{hint.text}</p>
       )}
     </div>
   )

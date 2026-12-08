@@ -194,6 +194,7 @@ window.__ModuleLoader__.load({
 		  "error.verifyOtp": "\u9A8C\u8BC1\u5931\u8D25: {message}",
 		  "error.changePassword": "\u4FEE\u6539\u5931\u8D25: {message}",
 		  "error.logout": "\u9000\u51FA\u5931\u8D25: {message}",
+		  "error.logoutNotDurable": "\u9000\u51FA\u672A\u80FD\u5199\u5165\u78C1\u76D8\uFF1A\u4F1A\u8BDD\u7968\u636E\u53EF\u80FD\u4ECD\u7136\u6709\u6548\uFF0C\u91CD\u542F\u540E\u53EF\u80FD\u6062\u590D\u3002\u8BF7\u5220\u9664 $DSH_HOME/auth-gateway/sessions.json \u540E\u91CD\u8BD5\u3002",
 		  "error.otpCodeMissing": "\u8BF7\u8F93\u5165\u5F53\u524D\u9A8C\u8BC1\u7801\u6216\u5907\u4EFD\u4EE3\u7801",
 		  "error.otpCodeLength": "\u8BF7\u8F93\u5165 {digits} \u4F4D\u9A8C\u8BC1\u7801",
 		  "error.passwordMismatch": "\u4E24\u6B21\u8F93\u5165\u7684\u5BC6\u7801\u4E0D\u4E00\u81F4",
@@ -314,6 +315,7 @@ window.__ModuleLoader__.load({
 		  "error.verifyOtp": "Verification failed: {message}",
 		  "error.changePassword": "Failed to update: {message}",
 		  "error.logout": "Failed to sign out: {message}",
+		  "error.logoutNotDurable": "Sign-out could not be made durable: the ticket may still be valid and could come back after a restart. Delete $DSH_HOME/auth-gateway/sessions.json and retry.",
 		  "error.otpCodeMissing": "Enter the current code or a backup code",
 		  "error.otpCodeLength": "Enter the {digits}-digit code",
 		  "error.passwordMismatch": "Passwords do not match",
@@ -922,10 +924,11 @@ window.__ModuleLoader__.load({
 		      )
 		    ] }),
 		    confirmOpen && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { style: { ...INNER_BOX, marginTop: "10px" }, children: [
-		      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { style: FIELD_LABEL, children: t("persist.confirm.label") }),
+		      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("label", { htmlFor: "dsh-auth-gateway-persist-password", style: FIELD_LABEL, children: t("persist.confirm.label") }),
 		      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
 		        "input",
 		        {
+		          id: "dsh-auth-gateway-persist-password",
 		          type: "password",
 		          placeholder: t("persist.confirm.placeholder"),
 		          value: password,
@@ -943,11 +946,21 @@ window.__ModuleLoader__.load({
 		        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Button, { variant: "outline", onClick: onCancel, disabled: saving, children: t("dialog.cancel") })
 		      ] })
 		    ] }),
-		    hint !== null && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { style: {
-		      ...DESC_FLUSH,
-		      marginTop: "10px",
-		      color: hint.tone === "warn" ? T.danger : T.textSecondary
-		    }, children: hint.text })
+		    hint !== null && // A live region: a save result (or a refusal) must reach a screen
+		    // reader, not just the eye — the colour alone carries no meaning.
+		    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+		      "p",
+		      {
+		        role: "status",
+		        "aria-live": "polite",
+		        style: {
+		          ...DESC_FLUSH,
+		          marginTop: "10px",
+		          color: hint.tone === "warn" ? T.danger : T.textSecondary
+		        },
+		        children: hint.text
+		      }
+		    )
 		  ] });
 		}
 
@@ -1439,7 +1452,14 @@ window.__ModuleLoader__.load({
 		  }
 		  async function logout() {
 		    try {
-		      await api.logout();
+		      const data = await api.logout();
+		      if (data?.ok !== true) {
+		        setStatus({
+		          type: "error",
+		          message: data?.error === "session-revoke-failed" ? t("error.logoutNotDurable") : t("error.logout", { message: data?.error || t("error.unknown") })
+		        });
+		        return;
+		      }
 		      location.href = BASE + "/login";
 		    } catch (err) {
 		      setStatus({ type: "error", message: t("error.logout", { message: err.message }) });

@@ -433,8 +433,23 @@ function UserSettingsPanel({ api, t }) {
   }
 
   async function logout() {
-    try { await api.logout(); location.href = BASE + '/login' }
-    catch (err) { setStatus({ type: 'error', message: t('error.logout', { message: err.message }) }) }
+    try {
+      const data = await api.logout()
+      // A 500 here means the revocation could NOT be made durable (the ticket
+      // may still be on disk and would come back on the next boot). Redirecting
+      // anyway would report that as a clean logout, so say so instead. The
+      // cookie is cleared server-side either way, so this browser is out.
+      if (data?.ok !== true) {
+        setStatus({
+          type: 'error',
+          message: data?.error === 'session-revoke-failed'
+            ? t('error.logoutNotDurable')
+            : t('error.logout', { message: data?.error || t('error.unknown') }),
+        })
+        return
+      }
+      location.href = BASE + '/login'
+    } catch (err) { setStatus({ type: 'error', message: t('error.logout', { message: err.message }) }) }
   }
 
   if (loading) {

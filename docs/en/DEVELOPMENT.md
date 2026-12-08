@@ -54,7 +54,7 @@ scripts / tests
 ├── scripts/verify.sh         # curl gate verification (401/302/WS rejection/lockout)
 ├── scripts/reset.mjs         # dsh-auth-gateway-reset: deletes only password.json (bilingual output)
 ├── scripts/uninstall.mjs     # dsh-auth-gateway-uninstall: deletes the whole auth-gateway/ (bilingual output)
-└── tests/                    # 22 node:test suites (gateway/config/policy/otp/locale/basepath/forward/upstream-auth/rate-limit/cookie-secure/audit-log and more; the full list is in package.json's test script)
+└── tests/                    # 25 node:test suites (gateway/config/policy/otp/locale/basepath/forward/upstream-auth/rate-limit/cookie-secure/audit-log and more; the full list is in package.json's test script)
 ```
 
 Design points:
@@ -67,7 +67,7 @@ Design points:
 - **The one outbound request, off by default**: `lib/update-check.js` queries the public npm registry for the `latest` tag behind the panel's "check for updates" action (the version number and repository link come from the local `package.json` and need no network). Automatic checks are **off** by default (`updateCheck: false`), so a fresh install never calls out; exactly two things trigger a request — a user pressing the button (`GET /login-api/version?refresh=1`), or the operator enabling `updateCheck` so opening the panel checks once. The constraints are hard: **never on the auth or panel critical path**, results AND failures are cached in memory (6h success / 15min failure, plus a 5s floor on repeated manual clicks), it never throws (a failure degrades to "cannot check", never to "up to date"), and an expired result is not presented as a verdict (`lastKnown()` reports only a cache entry within its TTL). See SECURITY.md;
 - **Bilingual pages**: `lib/locale.js` reads `locale.preference` from the official `settings` service, then falls back to the request's `Accept-Language` and zh; error messages are maintained in one place, `lib/errors.js` (login failures return the single `invalid-credentials` code to prevent credential enumeration);
 - **Login audit**: login success/failure/logout/password change and OTP enable/disable go through the `gateway.onAuthEvent` callback to the audit log (`ctx.logger.info`, only event kind + IP + reason — never credentials) and, together with brute-force alerts (`onSecurityEvent`), are appended by lib/audit-log.js to `$DSH_HOME/auth-gateway/log/audit.log` (JSONL, daily rotation, 90-day retention; write failures only warn and never touch the auth flow) — the current dsh runtime keeps `ctx.logger` records in an in-memory buffer only, so this file is the single persistent audit record;
-- **Storage**: atomic writes (temp + rename), 0600/0700, same pattern as the password; the OTP secret is stored AES-256-GCM encrypted (master key from `DSH_AUTH_GATEWAY_MASTER_KEY` or `auth-gateway/otp-master.key`, see SECURITY.md).
+- **Storage**: atomic writes (temp + rename), 0600/0700, same pattern as the password; the OTP secret is stored AES-256-GCM encrypted (master key from `DSH_AUTH_GATEWAY_MASTER_KEY` or `auth-gateway/otp-master.key`, see SECURITY.md). Optional session persistence (off by default) seals `sessions.json` with the same master key and binds it to the password/OTP fingerprints — a credential change discards the whole table on the next load, and an OFF start deletes a leftover file (see [ADR-0002](../adr/0002-session-persistence.md)).
 
 ## Build
 

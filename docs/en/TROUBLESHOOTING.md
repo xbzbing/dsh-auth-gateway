@@ -58,7 +58,7 @@ Meaning: the page loaded, but one `/plugins/<id>/client.js?rev=...` script faile
 | Source | Signature |
 |---|---|
 | dsh process not listening (restart window / boot failure) | nginx error log shows bursts of `connect() failed (111: Connection refused)`; matching access-log entries are 502 |
-| Gateway session lost mid-boot (in-memory sessions die with the process) | A single script request gets 302 → `/login`; the script receives HTML and fails to execute |
+| Gateway session lost mid-boot (with session persistence off, in-memory sessions die with the process; see [SECURITY.md](SECURITY.md) "Known limitations") | A single script request gets 302 → `/login`; the script receives HTML and fails to execute |
 | Cross-border link timeout | Browser shows `net::ERR_TIMED_OUT`; a retry recovers |
 
 **Diagnose**:

@@ -15,11 +15,13 @@ lib/
   upstream-auth.js 上游 BrowserAuth cookie 铸造（credentials record 读密钥 + 缓存；dsh <= 0.2.2 回退路径）
   upstream-provider.js 上游官方认证提供者（dsh >= 0.2.3：connection.authentication + 进程内随机凭据请求头，见 docs/adr/0001）
   rate-limit.js 三层防爆破状态机（全局限流 / 按地址锁定 / OTP 窗口）
-  auth.js       内存会话表（256-bit token）+ Cookie 编解码
+  auth.js       会话表（256-bit token）+ Cookie 编解码；持久化开关/冻结与吊销语义（签发 best-effort、吊销 strict）
   audit-log.js  审计日志文件 sink（JSONL，$DSH_HOME/auth-gateway/log/audit.log，按天轮转、保留 90 天）
   locale.js     页面语言解析（settings preference > Accept-Language > zh）
   errors.js     页面错误文案总字典（中英；errorsFor 按页选取 + 场景覆盖）
   store.js      密码存储（异步 scrypt，$DSH_HOME/auth-gateway/password.json）
+  session-store.js 会话表可选持久化（默认关闭）：sessions.json AES-256-GCM 密封、0600 原子写、
+                密码/OTP 指纹绑定；加载失败一律丢弃文件，绝不阻塞登录页
   otp-store.js  OTP 记录（mtime+size 缓存；secret AES-256-GCM 密封落盘）
   otp-crypto.js 主密钥解析（env > key 文件）与 seal/unseal；解密失败分类为 OTPCryptoError
   totp.js       TOTP RFC 6238/4226 + 备份码；qr-svg.js 零依赖 QR SVG
@@ -73,7 +75,7 @@ npm run deploy        # 语法检查 → 类型检查 → 测试 → 同步到 $
 - **`settings.section` 的 `order` 必须严格大于官方全部 section 的最大值**：slot 列表按 `order` 稳定排序，与官方取值相等时位置由插件加载顺序决定；第三方面板必须落在所有官方菜单之后。
 - **登录失败只返回统一错误码** `invalid-credentials`（防凭据枚举）；受保护流程（OTP 绑定/禁用）才允许细分错误码。页面文案一律走 lib/errors.js 字典，不硬编码。
 - **安全状态变更必须留审计**：登录/登出/改密/OTP 启停经 `onAuthEvent` 输出（只含 kind/ip/reason，绝不带凭据），并与暴力破解告警（`onSecurityEvent`）一同落盘 `audit.log`（lib/audit-log.js）；错误密码计入与登录共享的按地址锁定。
-- **凭据落盘模式**：原子写（temp + rename）、文件 0600 / 目录 0700；scrypt 只用异步 API；OTP secret 先 AES-256-GCM 密封再写盘，主密钥缺失时显式报错、绝不静默重生成。
+- **凭据落盘模式**：原子写（temp + rename）、文件 0600 / 目录 0700；scrypt 只用异步 API；OTP secret 与（开启持久化时的）会话表先 AES-256-GCM 密封再写盘，主密钥缺失时显式报错、绝不静默重生成。会话持久化默认关闭；关闭语义是「磁盘上不得留票据」——启动、面板关闭与吊销失败都会尝试删除，重试不得短路成成功。
 - **CLI 脚本输出中英双语**（reset/uninstall 及首次部署控制台提示），保持既有格式风格。
 
 ## 文档与发布

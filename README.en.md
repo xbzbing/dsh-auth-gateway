@@ -56,7 +56,7 @@ dsh plugin --profile web remove dsh-auth-gateway
 - **Real request interception**: unauthenticated `/api/*` returns 401, page paths 302 to the login page, WebSocket upgrades are rejected outright; the **upstream-owned one-shot handshake path** (`publicPaths`, default `/oauth/callback`) is the only **anonymous upstream-handshake** exception (public static assets are already exempt) — the dsh account-login callback is a **cross-site top-level navigation** back from the platform, so the browser cannot present a session cookie; see [SECURITY.md](docs/en/SECURITY.md#anonymous-upstream-handshake-paths). Authenticated traffic is forwarded transparently (Host/Origin normalization, compatible with the internal trust fence);
 - **Login audit**: login success / failure / logout / password change and brute-force alerts (lockouts / rate limits) are logged via `ctx.logger.info`/`warn` (with source IP and failure reason — never any credentials) and **persisted** to `$DSH_HOME/auth-gateway/log/audit.log` (JSONL, rotated daily, 90-day retention), forming a complete audit trail;
 - **Layered brute-force protection**: per-source lockout on password failures (default 5 failures / 5 min) + global rate limit (default 60 attempts/min) + per-source OTP/backup-code limit (default 10/min); scrypt runs asynchronously on the libuv thread pool, so login floods never block the event loop;
-- **Session management**: 256-bit tokens (30 days), HttpOnly + SameSite=Strict cookies; changing the password or disabling OTP revokes all sessions. Sessions are in-memory by default (a dsh restart signs everyone out); persistence is optional (`sessionPersistence` / the panel switch, current password required) and stores the table AES-256-GCM sealed, bound to the password and OTP fingerprints — any credential change invalidates the whole table, and a revocation whose write failed can never resurrect old tickets;
+- **Session management**: 256-bit tokens (30 days), HttpOnly + SameSite=Strict cookies; changing the password or disabling OTP revokes all sessions. Sessions are in-memory by default (a dsh restart signs everyone out); persistence is optional (`sessionPersistence` / the panel switch, current password required) and stores the table AES-256-GCM sealed, bound to the password and OTP fingerprints — any credential change invalidates the whole table, so a revocation whose write failed can never resurrect old tickets, and a single sign-out whose write fails is reported as 500 instead of a clean sign-out;
 - **Compliant shape**: a host-only plugin (zero build, zero runtime dependencies) plus an optional client half (settings panel, source-built); the bulk goes through official dsh extension points (`ctx.effect`, `webServer.tapIndex`, `ctx.slots`) — with one recorded security exception: LAN trust (minimal interception of the connection registration so the Models settings page works on domain/reverse-proxy access; see [TROUBLESHOOTING §1](docs/en/TROUBLESHOOTING.md)).
 
 ## What this plugin does not do
@@ -146,7 +146,7 @@ Authentication-state changes (enable/disable OTP, change password) always requir
 | [docs/adr/README.md](docs/adr/README.md) | Architecture Decision Records index — why the design is what it is, and what was rejected (Chinese only) |
 | [docs/en/DEVELOPMENT.md](docs/en/DEVELOPMENT.md)（[简体中文](docs/zh/DEVELOPMENT.md)） | Architecture, build, development stats |
 
-All docs are bilingual (简体中文 / English).
+All docs are bilingual (简体中文 / English), except the ADR index — decision records are maintained in Chinese only.
 
 ## Acknowledgements
 

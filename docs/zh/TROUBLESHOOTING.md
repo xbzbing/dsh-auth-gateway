@@ -58,7 +58,7 @@ pnpm rebuild node-pty
 | 来源 | 特征 |
 |---|---|
 | dsh 进程不在监听（重启窗口/启动失败） | nginx 错误日志成批 `connect() failed (111: Connection refused)`；访问日志对应 502 |
-| 网关会话失效瞬间（内存会话随进程重启丢失） | 个别脚本请求被 302 到 `/login`，脚本拿到 HTML 无法执行 |
+| 网关会话失效瞬间（未开启会话持久化时，内存会话随进程重启丢失；见 [SECURITY.md](SECURITY.md)「已知限制」） | 个别脚本请求被 302 到 `/login`，脚本拿到 HTML 无法执行 |
 | 跨境链路超时 | 浏览器报 `net::ERR_TIMED_OUT`，重试恢复 |
 
 **排查**：

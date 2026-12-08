@@ -14,7 +14,8 @@ host (zero build, node:crypto / node:http)
 ├── lib/forward.js    # HTTP/WS forwarding plumbing (loopback Host/Origin rewrite, upgrade piping, lanAddresses)
 ├── lib/upstream-auth.js # dsh 0.1.2–0.2.2 upstream browser-auth bridge (secret via the credentials service, minted loopback-hop cookie; record-late fast retry / background probing and rotation re-mint)
 ├── lib/upstream-provider.js # dsh ≥ 0.2.3 official upstream authentication provider (connection.authentication registration, gateway owner Peer, per-process random credential header; see adr/0001)
-├── lib/auth.js       # Session table & cookies: in-memory 256-bit tokens, onboarding/OTP state flags, revocation on password change
+├── lib/auth.js       # Session table & cookies: 256-bit tokens, onboarding/OTP state flags, revocation on password change; optionally takes a persistence half (best-effort writes, strict/fail-closed revocations)
+├── lib/session-store.js # Optional session-table persistence (OFF by default): sessions.json, AES-256-GCM sealed, 0600 atomic write, password/OTP fingerprint binding (a mismatch discards the whole table), load failures degrade to an empty table
 ├── lib/rate-limit.js # Three-layer brute-force state machine (global window / per-address lockout / OTP window)
 ├── lib/paths.js      # $DSH_HOME path resolution (credential dir, audit-log dir)
 ├── lib/audit-log.js  # Audit-log file sink (JSONL, $DSH_HOME/auth-gateway/log/audit.log, daily rotation, 90-day retention)
@@ -38,8 +39,9 @@ client (optional, source-built)
 ├── client/src/index.jsx        # Panel container: all state/handlers, the api factory, slot registration (settings.section)
 ├── client/src/locales.js       # zh/en dictionaries (own namespace)
 ├── client/src/styles.js        # dsh design tokens + shared style objects
-├── client/src/ui.jsx           # Button / Pill / StatusBanner primitives
-├── client/src/*-card.jsx       # Presentational cards (OTP/password/session/cookie-Secure/about): props in, no state or requests
+├── client/src/ui.jsx           # Button / Pill / StatusBanner / Icon (inline SVG) / Switch (role=switch) primitives
+├── client/src/*-card.jsx       # Presentational cards (OTP/password/session/cookie-Secure/session-persistence/about): props in, no state or requests
+├── client/src/section-icon.jsx # Settings nav icon (official settings.section.icon slot, id equal to this plugin's section, replacing the gear fallback for unknown ids)
 ├── client/src/otp-setup-dialog.jsx # OTP setup dialog (scan / verify / one-time backup codes)
 ├── client/src/cookie-secure.js # Cookie-Secure state derivation (pure, unit-tested)
 ├── client/src/update-notice.js # Update-notice derivation (pure, unit-tested)

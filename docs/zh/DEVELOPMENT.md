@@ -14,7 +14,8 @@ host（零构建，node:crypto / node:http）
 ├── lib/forward.js    # HTTP/WS 转发管道（Host/Origin 回环改写、upgrade 双向管道、lanAddresses）
 ├── lib/upstream-auth.js # dsh 0.1.2–0.2.2 上游浏览器认证桥接（经 credentials 服务读密钥、为回环一跳铸同构 cookie；含 record 晚到快速重试/后台轮询与轮换重铸）
 ├── lib/upstream-provider.js # dsh ≥ 0.2.3 上游官方认证提供者（connection.authentication 注册、网关 owner Peer、进程内随机凭据请求头；见 adr/0001）
-├── lib/auth.js       # 会话表与 Cookie：内存 256-bit token、onboarding/OTP 状态标记、改密吊销
+├── lib/auth.js       # 会话表与 Cookie：256-bit token、onboarding/OTP 状态标记、改密吊销；可选注入持久化半（写盘 best-effort、吊销 strict/fail-closed）
+├── lib/session-store.js # 会话表可选落盘（默认关闭）：sessions.json，AES-256-GCM 密封、0600 原子写、密码/OTP 指纹绑定（不匹配即整表丢弃）、加载失败降级空表
 ├── lib/rate-limit.js # 三层防爆破状态机（全局窗口 / 按地址锁定 / OTP 窗口）
 ├── lib/paths.js      # $DSH_HOME 路径解析（凭据目录、审计日志目录）
 ├── lib/audit-log.js  # 审计日志文件 sink（JSONL，$DSH_HOME/auth-gateway/log/audit.log，按天轮转、保留 90 天）
@@ -38,8 +39,9 @@ client（可选，源码构建）
 ├── client/src/index.jsx        # 面板容器：全部 state/handler、api 工厂、slot 注册（settings.section）
 ├── client/src/locales.js       # 中英文字典（自有命名空间）
 ├── client/src/styles.js        # dsh 设计 token 与共享样式对象
-├── client/src/ui.jsx           # Button / Pill / StatusBanner 原语
-├── client/src/*-card.jsx       # 展示卡片（OTP/改密/会话/Cookie Secure/关于）：只吃 props，无 state 无请求
+├── client/src/ui.jsx           # Button / Pill / StatusBanner / Icon（内联 SVG）/ Switch（role=switch）原语
+├── client/src/*-card.jsx       # 展示卡片（OTP/改密/会话/Cookie Secure/会话持久化/关于）：只吃 props，无 state 无请求
+├── client/src/section-icon.jsx # 设置导航图标（官方 settings.section.icon 插槽，id 与本插件 section 一致，替换未知 id 的齿轮回退）
 ├── client/src/otp-setup-dialog.jsx # OTP 绑定弹窗（扫码 / 验证 / 一次性备份码）
 ├── client/src/cookie-secure.js # Cookie Secure 状态推导（纯函数，单测）
 ├── client/src/update-notice.js # 更新提示推导（纯函数，单测）

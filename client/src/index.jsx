@@ -37,19 +37,31 @@ import '@deepseek-ai/dsh-client-ui-slots'
 import { afterCheckAttempt, readVersion, updateNotice } from './update-notice.js'
 import { cookieSecureState, cookieSecureEffective } from './cookie-secure.js'
 import { NS, en, zh } from './locales.js'
-import { CARD_TITLE, DESC, T } from './styles.js'
+import { CARD_TITLE, DESC, T, TYPE } from './styles.js'
 import { StatusBanner } from './ui.jsx'
 import { OtpCard } from './otp-card.jsx'
 import { PasswordCard } from './password-card.jsx'
 import { SessionCard } from './session-card.jsx'
 import { CookieSecureCard } from './cookie-secure-card.jsx'
+import { SessionPersistenceCard } from './session-persistence-card.jsx'
 import { AboutCard } from './about-card.jsx'
 import { OtpSetupDialog } from './otp-setup-dialog.jsx'
+import { SectionIcon } from './section-icon.jsx'
 
 /** Server error codes the cookie-Secure save may answer, mapped to message keys. */
 const COOKIE_SECURE_FAILURE_CODES = {
   'invalid-mode': 'invalid-mode',
   'force-secure-requires-tls': 'force-secure-requires-tls',
+  'storage-unavailable': 'storage-unavailable',
+  'storage-failed': 'storage-failed',
+}
+
+/** Server error codes the session-persistence toggle may answer, mapped to message keys. */
+const PERSIST_FAILURE_CODES = {
+  'bad-payload': 'bad-payload',
+  'invalid-password': 'invalid-password',
+  'rate-limited': 'rate-limited',
+  'too-many-attempts': 'too-many-attempts',
   'storage-unavailable': 'storage-unavailable',
   'storage-failed': 'storage-failed',
 }
@@ -90,6 +102,15 @@ function UserSettingsPanel({ api, t }) {
   // cookie can overwrite a stored Secure one. Older gateways do not report
   // it; the browser's protocol is then the best available proxy.
   const [requestSecure, setRequestSecure] = useState(false)
+  // Session persistence: the effective decision, where it comes from, and the
+  // password confirmation the switch opens. The switch NEVER applies on its
+  // own — a flip only opens the confirmation (or closes it again).
+  const [persistEnabled, setPersistEnabled] = useState(false)
+  const [persistSource, setPersistSource] = useState('deployment')
+  const [persistConfirmOpen, setPersistConfirmOpen] = useState(false)
+  const [persistPassword, setPersistPassword] = useState('')
+  const [persistSaving, setPersistSaving] = useState(false)
+  const [persistHint, setPersistHint] = useState(null)
   /** Normalize a policy value from the gateway ('auto' | true | false) —
    * lookalikes fall back to 'auto', mirroring the gateway's own rule. */
   const normalizeMode = (v) => (v === true || v === false ? v : 'auto')
@@ -250,6 +271,13 @@ function UserSettingsPanel({ api, t }) {
         // gateways, in which case the browser's protocol is the best proxy.
         setRequestSecure(data.requestSecure === undefined ? isHttps : data.requestSecure === true)
         setCookieSecureDraft(null)
+        // Session persistence: absent on older gateways → off, from the
+        // deployment config (which is also its default).
+        setPersistEnabled(cfg.sessionPersistence === true)
+        setPersistSource(cfg.sessionPersistenceSource === 'panel' ? 'panel' : 'deployment')
+        setPersistConfirmOpen(false)
+        setPersistPassword('')
+        setPersistHint(null)
       } else {
         // A non-ok answer (401: the session died while the panel was open;
         // 5xx: plugin/record state broken) must NOT render the default
@@ -265,6 +293,48 @@ function UserSettingsPanel({ api, t }) {
     } catch (err) {
       setStatus({ type: 'error', message: t('error.loadSettings', { message: err.message }) })
     } finally { setLoading(false) }
+  }
+
+  /**
+   * Flip the switch: open the password confirmation for the TARGET state.
+   * Flipping back to the current state just closes the confirmation again —
+   * nothing is ever applied without the password check.
+   */
+  function togglePersistence(target) {
+    setPersistHint(null)
+    setPersistPassword('')
+    setPersistConfirmOpen(target !== persistEnabled)
+  }
+
+  /** POST the decision with the current password, then adopt the server's answer. */
+  async function confirmPersistence() {
+    if (persistPassword.length === 0) return
+    setPersistSaving(true)
+    setPersistHint(null)
+    try {
+      const data = await api.setSessionPersistence(!persistEnabled, persistPassword)
+      if (data?.ok === true) {
+        setPersistEnabled(data.sessionPersistence === true)
+        setPersistSource(data.sessionPersistenceSource === 'panel' ? 'panel' : 'deployment')
+        setPersistConfirmOpen(false)
+        setPersistPassword('')
+        // `durable: false` is a degraded success (disk problem): the decision
+        // is saved, the sessions stay valid, but the file is not in sync yet.
+        setPersistHint({
+          tone: data.durable === false ? 'warn' : 'success',
+          text: data.durable === false
+            ? t('persist.saved.degraded')
+            : (data.sessionPersistence === true ? t('persist.saved.on') : t('persist.saved.off')),
+        })
+      } else {
+        const code = PERSIST_FAILURE_CODES[data?.error] ?? 'network'
+        setPersistHint({ tone: 'warn', text: t(`persist.failed.${code}`) })
+      }
+    } catch {
+      setPersistHint({ tone: 'warn', text: t('persist.failed.network') })
+    } finally {
+      setPersistSaving(false)
+    }
   }
 
   async function enableOTP() {
@@ -383,8 +453,8 @@ function UserSettingsPanel({ api, t }) {
     <>
       <div style={{ paddingTop: '4px' }}>
         <h3 style={{
-          margin: '0 0 4px', fontSize: '16px', lineHeight: '24px', fontWeight: 500,
-          color: T.textPrimary, display: 'flex', alignItems: 'center', gap: '8px',
+          ...TYPE.heading,
+          margin: '0 0 4px', display: 'flex', alignItems: 'center', gap: '8px',
         }}>
           {t('nav')}
           {versionInfo !== null && versionInfo.version !== '' && (
@@ -454,6 +524,22 @@ function UserSettingsPanel({ api, t }) {
           onSelectMode={setCookieSecureDraft}
           onSave={saveCookieSecure}
           onReset={resetCookieSecure}
+        />
+
+        {/* Session persistence: the restart-survival switch, guarded by a
+            fresh password check (POST /login-api/session-persistence). */}
+        <SessionPersistenceCard
+          t={t}
+          enabled={persistEnabled}
+          source={persistSource}
+          confirmOpen={persistConfirmOpen}
+          password={persistPassword}
+          saving={persistSaving}
+          hint={persistHint}
+          onToggle={togglePersistence}
+          onPasswordChange={setPersistPassword}
+          onConfirm={confirmPersistence}
+          onCancel={() => { setPersistConfirmOpen(false); setPersistPassword(''); setPersistHint(null) }}
         />
 
         {/* About: running version, repository link, new-version notice */}
@@ -572,6 +658,10 @@ function apply(ctx) {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ reset: true }),
     })).json(),
+    setSessionPersistence: async (enabled, password) => (await fetch(BASE + '/login-api/session-persistence', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ enabled, password }),
+    })).json(),
     logout: async () => (await fetch(BASE + '/login/logout', { method: 'POST' })).json(),
   }
   const injected = () => ({ api })
@@ -581,6 +671,13 @@ function apply(ctx) {
     locale: NS,
     inject: injected,
   }, UserSettingsPanel))
+  // The shell picks a settings nav glyph by section id and falls back to the
+  // settings GEAR for ids it does not know. Registering the official
+  // `settings.section.icon` slot with the SAME id replaces that fallback —
+  // the shell keeps owning the button and the label.
+  ctx.slots.inject('settings.section.icon', () => ctx.slots.register({
+    name: 'settings.section.icon', id: 'user-settings', order: 100,
+  }, SectionIcon))
   // Plugin detail page: guide to Settings -> Authentication Settings. The
   // detail page hands registrants only the subject — no shell open handle
   // exists outside the official launcher/onboarding seats — so the section

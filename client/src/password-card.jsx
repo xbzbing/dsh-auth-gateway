@@ -6,9 +6,9 @@
  * the redirect that follows a successful change.
  */
 
-import { Button } from './ui.jsx'
+import { Button, Icon } from './ui.jsx'
 import {
-  CARD_FOOT, CARD_HEAD_TIGHT, CARD_TITLE, DESC_TIGHT, INNER_BOX, INPUT, ROW, SIDE_BOX, focusProps,
+  CARD_FOOT, CARD_HEAD_TIGHT, CARD_TITLE, DESC_TIGHT, INNER_BOX, INPUT, ROW, SIDE_BOX, T, focusProps,
 } from './styles.js'
 
 export function PasswordCard({
@@ -18,7 +18,8 @@ export function PasswordCard({
   return (
     <div style={SIDE_BOX}>
       <div style={CARD_HEAD_TIGHT}>
-        <span style={CARD_TITLE}>🔑 {t('password.title')}</span>
+        <Icon name="key" size={16} color={T.textSecondary} />
+        <span style={CARD_TITLE}>{t('password.title')}</span>
       </div>
       <p style={DESC_TIGHT}>{t('password.desc')}</p>
       <div style={CARD_FOOT}>

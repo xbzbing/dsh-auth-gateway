@@ -7,14 +7,15 @@
  * apart; this file renders whatever the container derived.
  */
 
-import { Button } from './ui.jsx'
+import { Button, Icon } from './ui.jsx'
 import { CARD, CARD_HEAD, CARD_TITLE, DESC_FLUSH, T } from './styles.js'
 
 export function AboutCard({ t, versionInfo, notice, checkingUpdate, onCheck }) {
   return (
     <div style={CARD}>
       <div style={CARD_HEAD}>
-        <span style={CARD_TITLE}>ℹ️ {t('about.title')}</span>
+        <Icon name="info" size={16} color={T.textSecondary} />
+        <span style={CARD_TITLE}>{t('about.title')}</span>
       </div>
       {versionInfo === null ? (
         <p style={DESC_FLUSH}>{t('about.checking')}</p>

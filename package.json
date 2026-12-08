@@ -9,7 +9,8 @@
     "./client": "./client/index.js",
     "./client/src/*": "./client/src/*",
     "./package.json": "./package.json",
-    "./locale/*.json": "./locale/*.json"
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
   },
   "files": [
     "index.js",

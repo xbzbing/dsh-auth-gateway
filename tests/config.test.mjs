@@ -22,6 +22,7 @@ test('undefined/null config gets defaults', () => {
       minPasswordLength: 8, requireMixedCase: true, requireSpecial: true, maxLoginFailures: 5, lockMinutes: 5, maxGlobalAuthAttemptsPerMinute: 60, maxOtpAttemptsPerMinute: 10,
       otpIssuer: 'dsh-auth-gateway', otpPeriod: 30, otpDigits: 6, otpWindow: 1, backupCodeCount: 10, backupCodeLength: 8,
       updateCheck: false,
+      sessionPersistence: false,
       cookieSecure: 'auto',
       publicPaths: ['/oauth/callback'],
     },
@@ -38,6 +39,7 @@ test('partial config keeps defaults for omitted fields', () => {
       minPasswordLength: 8, requireMixedCase: true, requireSpecial: true, maxLoginFailures: 5, lockMinutes: 5, maxGlobalAuthAttemptsPerMinute: 60, maxOtpAttemptsPerMinute: 10,
       otpIssuer: 'dsh-auth-gateway', otpPeriod: 30, otpDigits: 6, otpWindow: 1, backupCodeCount: 10, backupCodeLength: 8,
       updateCheck: false,
+      sessionPersistence: false,
       cookieSecure: 'auto',
       publicPaths: ['/oauth/callback'],
     },
@@ -60,6 +62,19 @@ test('updateCheck must be a boolean and is OFF by default', () => {
     const result = validate({ updateCheck: bad })
     assert.ok(result.issues, `updateCheck ${String(bad)} must be rejected`)
     assert.equal(result.issues[0].path[0], 'updateCheck')
+  }
+})
+
+test('sessionPersistence must be a boolean and is OFF by default', () => {
+  // Default off is the security contract: an existing deployment must not
+  // start writing 30-day login tickets to disk because it upgraded the plugin.
+  assert.equal(validate({}).value.sessionPersistence, false, 'persistence is off by default')
+  assert.equal(validate({ sessionPersistence: true }).value.sessionPersistence, true)
+  assert.equal(validate({ sessionPersistence: false }).value.sessionPersistence, false)
+  for (const bad of ['true', 0, 1, null]) {
+    const result = validate({ sessionPersistence: bad })
+    assert.ok(result.issues, `sessionPersistence ${String(bad)} must be rejected`)
+    assert.equal(result.issues[0].path[0], 'sessionPersistence')
   }
 })
 

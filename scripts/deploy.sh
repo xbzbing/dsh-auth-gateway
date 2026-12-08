@@ -38,6 +38,7 @@ JS_FILES=(
   lib/otp-page.js
   lib/otp-store.js
   lib/paths.js
+  lib/session-store.js
   lib/store.js
   lib/totp.js
   lib/upstream-auth.js

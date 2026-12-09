@@ -43,6 +43,7 @@ client（可选，源码构建）
 ├── client/src/*-card.jsx       # 展示卡片（OTP/改密/会话/Cookie Secure/会话持久化/关于）：只吃 props，无 state 无请求
 ├── client/src/section-icon.jsx # 设置导航图标（官方 settings.section.icon 插槽，id 与本插件 section 一致，替换未知 id 的齿轮回退）
 ├── client/src/otp-setup-dialog.jsx # OTP 绑定弹窗（扫码 / 验证 / 一次性备份码）
+├── client/src/session-persistence-dialog.jsx # 会话持久化开关的密码二次确认弹窗（捕获阶段接管 Escape/Tab）
 ├── client/src/cookie-secure.js # Cookie Secure 状态推导（纯函数，单测）
 ├── client/src/update-notice.js # 更新提示推导（纯函数，单测）
 └── client/build.mjs            # esbuild 构建 → client/index.js（dsh 经 exports["./client"] 服务）

@@ -1,24 +1,23 @@
 /**
- * Session-persistence card: whether the session table survives a dsh restart,
- * and the password confirmation that guards the switch.
+ * Session-persistence card: whether the session table survives a dsh restart.
  *
  * Presentational only — the container owns the request
- * (POST /login-api/session-persistence) and every piece of state. The card's
- * job is to make the trade-off legible BEFORE the click: turning this on puts
- * live login tickets on disk, so the risk callout is part of the control, not
- * a footnote.
+ * (POST /login-api/session-persistence) and every piece of state, and the
+ * confirmation form lives in ./session-persistence-dialog.jsx: flipping the
+ * switch opens that dialog, so this card never renders a submit button that
+ * could apply the change without the password check.
+ *
+ * The risk callout stays next to the switch: the trade-off must be legible
+ * BEFORE the click, not only inside the dialog.
  */
 
-import { Button, Icon, Pill, Switch } from './ui.jsx'
+import { Icon, Pill, Switch } from './ui.jsx'
 import {
-  CALLOUT, CARD, CARD_HEAD, CARD_TITLE, DESC, DESC_FLUSH, DIVIDER, FIELD_LABEL, INNER_BOX, INPUT, META_ROW,
-  ROW, TOGGLE_ROW, T, focusProps,
+  CALLOUT, CARD, CARD_HEAD, CARD_TITLE, DESC, DESC_FLUSH, DIVIDER, META_ROW,
+  TOGGLE_ROW, T,
 } from './styles.js'
 
-export function SessionPersistenceCard({
-  t, enabled, source, confirmOpen, password, saving, hint, onToggle, onPasswordChange,
-  onConfirm, onCancel,
-}) {
+export function SessionPersistenceCard({ t, enabled, source, saving, hint, onToggle }) {
   return (
     <div style={CARD}>
       <div style={CARD_HEAD}>
@@ -55,40 +54,9 @@ export function SessionPersistenceCard({
           label={t('persist.toggle.label')}
         />
       </div>
-
-      {/* Flipping the switch never applies on its own: a fresh password check
-          stands between the click and the write. */}
-      {confirmOpen && (
-        <div style={{ ...INNER_BOX, marginTop: '10px' }}>
-          <label htmlFor="dsh-auth-gateway-persist-password" style={FIELD_LABEL}>
-            {t('persist.confirm.label')}
-          </label>
-          <input
-            id="dsh-auth-gateway-persist-password"
-            type="password"
-            placeholder={t('persist.confirm.placeholder')}
-            value={password}
-            onChange={(e) => onPasswordChange(e.target.value)}
-            style={INPUT}
-            autoFocus
-            disabled={saving}
-            {...focusProps}
-            // Enter must obey the same in-flight rule as the button: a second
-            // submit while the first is saving would POST twice (two record
-            // writes, and a duplicate wrong-password attempt when the password
-            // is wrong).
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !saving && password.length > 0) onConfirm()
-            }}
-          />
-          <div style={ROW}>
-            <Button variant="primary" onClick={onConfirm} disabled={saving || password.length === 0}>
-              {saving ? t('persist.confirm.saving') : t('persist.confirm.submit')}
-            </Button>
-            <Button variant="outline" onClick={onCancel} disabled={saving}>{t('dialog.cancel')}</Button>
-          </div>
-        </div>
-      )}
+      <p style={{ ...DESC_FLUSH, marginTop: '8px', color: T.textTertiary, fontSize: '12px', lineHeight: '18px' }}>
+        {t('persist.toggle.hint')}
+      </p>
 
       {hint !== null && (
         // A live region: a save result (or a refusal) must reach a screen

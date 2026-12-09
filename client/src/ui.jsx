@@ -23,48 +23,53 @@ import { T } from './styles.js'
  * @param {string} [props.color] - CSS color; defaults to `currentColor`.
  */
 export function Icon({ name, size = 16, color = 'currentColor', style }) {
+  // Geometry lives on the host's icon grid: the shell's own nav glyphs are
+  // drawn in a 16-unit viewBox and fill it (see dsh-client-ui-settings-general
+  // `navIcon` → 16px icons), so a glyph drawn in a 20-unit box renders ~20%
+  // narrower than its neighbours. Every path below spans roughly 2..14 of the
+  // 16-unit box, which is the host's optical frame.
   const paths = {
     // Padlock: the login gate itself.
     lock: (
       <>
-        <rect x="4.5" y="8" width="11" height="8.5" rx="2" />
-        <path d="M6.75 8V6.25a3.25 3.25 0 0 1 6.5 0V8" />
+        <rect x="2.3" y="6.6" width="11.4" height="7" rx="2.2" />
+        <path d="M5.1 6.6V5a2.7 2.7 0 0 1 5.4 0v1.6" />
       </>
     ),
     // Key: the password.
     key: (
       <>
-        <circle cx="7.25" cy="12.75" r="2.75" />
-        <path d="M10 10l6.5-6.5M13.5 6.5l2 2M15.5 4.5l2 2" />
+        <circle cx="5.6" cy="10.4" r="2.4" />
+        <path d="M7.3 8.7l5.4-5.4M10.6 5.4l1.7 1.7M12.7 3.3l1.7 1.7" />
       </>
     ),
     // Shield: transport/cookie protection.
-    shield: <path d="M10 2.75l6 2.25v4.5c0 3.5-2.4 6.3-6 7.75-3.6-1.45-6-4.25-6-7.75V5z" />,
+    shield: <path d="M8 2.2l5.7 2.1v4.2c0 3.3-2.3 6-5.7 7.3-3.4-1.3-5.7-4-5.7-7.3V4.3z" />,
     // Two overlapping rounded squares: the live session.
     session: (
       <>
-        <rect x="3.5" y="3.5" width="9" height="9" rx="2" />
-        <rect x="7.5" y="7.5" width="9" height="9" rx="2" />
+        <rect x="2.2" y="2.2" width="7.8" height="7.8" rx="1.7" />
+        <rect x="6" y="6" width="7.8" height="7.8" rx="1.7" />
       </>
     ),
     // Circled i: about / neutral note.
     info: (
       <>
-        <circle cx="10" cy="10" r="7.25" />
-        <path d="M10 9v4.5M10 6.5v.5" />
+        <circle cx="8" cy="8" r="6.2" />
+        <path d="M8 7.2v4.2M8 5.1v.3" />
       </>
     ),
     // Triangle: a consequence the operator must read before acting.
     alert: (
       <>
-        <path d="M10 3.25l7.25 12.5H2.75z" />
-        <path d="M10 8v3.75M10 13.75v.25" />
+        <path d="M8 2.6l6.2 10.9H1.8z" />
+        <path d="M8 6.9v4M8 12.6v.3" />
       </>
     ),
   }
   return (
     <svg
-      width={size} height={size} viewBox="0 0 20 20" fill="none" aria-hidden="true"
+      width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true"
       stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"
       style={{ flexShrink: 0, display: 'block', ...style }}
     >

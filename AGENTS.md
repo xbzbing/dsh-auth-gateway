@@ -33,7 +33,8 @@ lib/
   update-check.js 新版本检查：唯一的对外请求（npm registry latest），默认不自动发起、仅手动按钮或 updateCheck=true 触发；TTL 缓存、绝不抛错
   lan-trust-script.js 认证后 LAN trust bootstrap（透传代理仅拦截 connection 注册，见下方安全例外）
 client/         设置面板（slot settings.section）；src/index.jsx 为容器（全部 state/handler + api 工厂 + slot 注册），
-                展示卡片 src/*-card.jsx 与 src/otp-setup-dialog.jsx（只吃 props、无 state 无请求）、
+                展示卡片 src/*-card.jsx 与 src/otp-setup-dialog.jsx、src/session-persistence-dialog.jsx
+                （只吃 props、无 state 无请求）、
                 字典 src/locales.js、设计 token/样式 src/styles.js、原语 src/ui.jsx；
                 index.js+.map 为入库构建产物（npm run build:client 重建）
 locale/          插件管理页展示用的标题/描述字典（zh.json / en.json）；icon.svg 为插件图标（package.json 的 icon 字段），dsh 0.1.7 起不执行插件代码即可读取
@@ -72,6 +73,8 @@ npm run deploy        # 语法检查 → 类型检查 → 测试 → 同步到 $
 - **Cordis patch 的 `config:` 是整对象替换**：profile patch 覆盖字段时必须重申 bundle patch 的全部字段（含 `!!js` 动态端口表达式），漏写即回退默认值。
 - **客户端面板经注入的 basePath 全局量构造 API 路径**（`window.__dshAuthGatewayBasePath__`，由 index.js tapIndex 写入）：面板内禁止根绝对路径 fetch/跳转，否则子路径部署失效。
 - **client 契约测试对 `client/src/index.jsx` 做源码字符串断言**：`tests/client-contract.test.mjs` 用 `source.includes(...)` 在 **index.jsx 文本**上钉住 `config?.['dsh-auth-gateway']`、`cfg.cookieSecure`、`cfg.cookieSecureSource`、`data.requestSecure`、`setCookieSecure: async`、`resetCookieSecure: async`、`const inject = ['slots', 'locale', 'connection']`、`function UserSettingsPanel({ api, t })`、`__dshAuthGatewayBasePath__`，并断言不得出现 `MutationObserver`/`NAV_MARKER`。因此全部 state/handler 与 api 工厂必须留在 index.jsx；把**展示**卡片拆到 `src/*-card.jsx` 是安全的（它们只吃 props），但搬走上述任一字符串前，必须同步把该测试的 `source` 改成 `client/src/` 下全部源码的拼接，否则测试会静默失败或被迫回退重构。
+- **面板图标统一画在 16 网格上**：`Icon`（client/src/ui.jsx）用 `viewBox="0 0 16 16"`，笔画落在约 2–14、`strokeWidth` 1.5——宿主 `settings.section.icon` 的光学尺寸就是这个网格（官方 nav 图标 ink 宽约 11.3–12.3px）。画在 20 网格再缩到 16px 会比相邻图标小约 20%，导航栏里肉眼可见。
+- **自建弹窗必须自己接管 Escape/Tab**：设置面板宿主用 document 级（冒泡阶段）的 Escape 关闭自己，面板内的自建 dialog 若只监听冒泡，按 Escape 会连带关掉整个设置面板。`session-persistence-dialog.jsx` 的做法是在 document 上用**捕获阶段**监听，`preventDefault()` + `stopImmediatePropagation()` 抢占 Escape，并把 Tab 限制在弹窗内；新增弹窗照此办理。
 - **`settings.section` 的 `order` 必须严格大于官方全部 section 的最大值**：slot 列表按 `order` 稳定排序，与官方取值相等时位置由插件加载顺序决定；第三方面板必须落在所有官方菜单之后。
 - **登录失败只返回统一错误码** `invalid-credentials`（防凭据枚举）；受保护流程（OTP 绑定/禁用）才允许细分错误码。页面文案一律走 lib/errors.js 字典，不硬编码。
 - **安全状态变更必须留审计**：登录/登出/改密/OTP 启停经 `onAuthEvent` 输出（只含 kind/ip/reason，绝不带凭据），并与暴力破解告警（`onSecurityEvent`）一同落盘 `audit.log`（lib/audit-log.js）；错误密码计入与登录共享的按地址锁定。

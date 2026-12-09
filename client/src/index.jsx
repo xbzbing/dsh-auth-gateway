@@ -44,6 +44,7 @@ import { PasswordCard } from './password-card.jsx'
 import { SessionCard } from './session-card.jsx'
 import { CookieSecureCard } from './cookie-secure-card.jsx'
 import { SessionPersistenceCard } from './session-persistence-card.jsx'
+import { SessionPersistenceDialog } from './session-persistence-dialog.jsx'
 import { AboutCard } from './about-card.jsx'
 import { OtpSetupDialog } from './otp-setup-dialog.jsx'
 import { SectionIcon } from './section-icon.jsx'
@@ -108,7 +109,10 @@ function UserSettingsPanel({ api, t }) {
   // own — a flip only opens the confirmation (or closes it again).
   const [persistEnabled, setPersistEnabled] = useState(false)
   const [persistSource, setPersistSource] = useState('deployment')
-  const [persistConfirmOpen, setPersistConfirmOpen] = useState(false)
+  // The state the operator asked for (true/false) while the confirmation
+  // dialog is open, or null when it is closed. Never derived at submit time:
+  // the dialog must apply what it promised even if the panel reloads.
+  const [persistTarget, setPersistTarget] = useState(null)
   const [persistPassword, setPersistPassword] = useState('')
   const [persistSaving, setPersistSaving] = useState(false)
   const [persistHint, setPersistHint] = useState(null)
@@ -280,7 +284,7 @@ function UserSettingsPanel({ api, t }) {
         // deployment config (which is also its default).
         setPersistEnabled(cfg.sessionPersistence === true)
         setPersistSource(cfg.sessionPersistenceSource === 'panel' ? 'panel' : 'deployment')
-        setPersistConfirmOpen(false)
+        setPersistTarget(null)
         setPersistPassword('')
         setPersistHint(null)
       } else {
@@ -301,29 +305,38 @@ function UserSettingsPanel({ api, t }) {
   }
 
   /**
-   * Flip the switch: open the password confirmation for the TARGET state.
-   * Flipping back to the current state just closes the confirmation again —
-   * nothing is ever applied without the password check.
+   * Flip the switch: open the confirmation dialog for the TARGET state.
+   * Flipping back to the current state changes nothing — the dialog is the
+   * only path that applies a change, and it always asks for the password.
    */
   function togglePersistence(target) {
+    if (persistSaving) return
     setPersistHint(null)
     setPersistPassword('')
-    setPersistConfirmOpen(target !== persistEnabled)
+    setPersistTarget(target === persistEnabled ? null : target)
+  }
+
+  /** Close the dialog without applying anything. */
+  function cancelPersistence() {
+    if (persistSaving) return
+    setPersistTarget(null)
+    setPersistPassword('')
+    setPersistHint(null)
   }
 
   /** POST the decision with the current password, then adopt the server's answer. */
   async function confirmPersistence() {
     // An in-flight save must not be started twice: a repeated Enter/click
     // would POST twice, rewrite the record and spend the wrong-password budget.
-    if (persistSaving || persistPassword.length === 0) return
+    if (persistSaving || persistTarget === null || persistPassword.length === 0) return
     setPersistSaving(true)
     setPersistHint(null)
     try {
-      const data = await api.setSessionPersistence(!persistEnabled, persistPassword)
+      const data = await api.setSessionPersistence(persistTarget, persistPassword)
       if (data?.ok === true) {
         setPersistEnabled(data.sessionPersistence === true)
         setPersistSource(data.sessionPersistenceSource === 'panel' ? 'panel' : 'deployment')
-        setPersistConfirmOpen(false)
+        setPersistTarget(null)
         setPersistPassword('')
         // `durable: false` is a degraded success (disk problem). Its meaning
         // depends on the direction: a failed ENABLE means the table is not on
@@ -577,20 +590,16 @@ function UserSettingsPanel({ api, t }) {
           onReset={resetCookieSecure}
         />
 
-        {/* Session persistence: the restart-survival switch, guarded by a
-            fresh password check (POST /login-api/session-persistence). */}
+        {/* Session persistence: the restart-survival switch. The switch only
+            opens the confirmation dialog; the password-checked POST lives
+            there (POST /login-api/session-persistence). */}
         <SessionPersistenceCard
           t={t}
           enabled={persistEnabled}
           source={persistSource}
-          confirmOpen={persistConfirmOpen}
-          password={persistPassword}
           saving={persistSaving}
           hint={persistHint}
           onToggle={togglePersistence}
-          onPasswordChange={setPersistPassword}
-          onConfirm={confirmPersistence}
-          onCancel={() => { setPersistConfirmOpen(false); setPersistPassword(''); setPersistHint(null) }}
         />
 
         {/* About: running version, repository link, new-version notice */}
@@ -605,6 +614,21 @@ function UserSettingsPanel({ api, t }) {
         {/* Status */}
         <StatusBanner status={status} />
       </div>
+
+      {/* Persistence confirmation: opened by the switch, applies the TARGET
+          state only after the current password is confirmed. */}
+      {persistTarget !== null && (
+        <SessionPersistenceDialog
+          t={t}
+          target={persistTarget}
+          password={persistPassword}
+          saving={persistSaving}
+          hint={persistHint}
+          onPasswordChange={setPersistPassword}
+          onConfirm={confirmPersistence}
+          onCancel={cancelPersistence}
+        />
+      )}
 
       {/* QR dialog (dsh dialog pattern: mask + blur, rounded panel, footer actions) */}
       {showQRModal && qrData && (

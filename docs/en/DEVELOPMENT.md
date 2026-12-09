@@ -43,6 +43,7 @@ client (optional, source-built)
 ├── client/src/*-card.jsx       # Presentational cards (OTP/password/session/cookie-Secure/session-persistence/about): props in, no state or requests
 ├── client/src/section-icon.jsx # Settings nav icon (official settings.section.icon slot, id equal to this plugin's section, replacing the gear fallback for unknown ids)
 ├── client/src/otp-setup-dialog.jsx # OTP setup dialog (scan / verify / one-time backup codes)
+├── client/src/session-persistence-dialog.jsx # Password confirmation dialog for the persistence switch (owns Escape/Tab in the capture phase)
 ├── client/src/cookie-secure.js # Cookie-Secure state derivation (pure, unit-tested)
 ├── client/src/update-notice.js # Update-notice derivation (pure, unit-tested)
 └── client/build.mjs            # esbuild build → client/index.js (served by dsh via exports["./client"])

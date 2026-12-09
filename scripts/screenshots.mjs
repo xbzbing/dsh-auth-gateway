@@ -160,8 +160,11 @@ try {
   await page.click('[role="dialog"] button:has-text("认证设置")', { force: true })
   await page.waitForSelector('text=OTP 双因素认证', { timeout: 10000 })
   await page.waitForTimeout(500)
+  // The settings panel is pinned to min(800px, viewport - 48px) and scrolls
+  // internally, so this frame always shows the top of the panel plus the
+  // beginning of the last card — that is the real first paint, not a crop.
   await page.screenshot({ path: path.join(OUT, 'settings-auth.png') })
-  done('user settings panel (OTP / change password / logout)', 'settings-auth.png')
+  done('user settings panel (OTP / password / session / cookie / persistence)', 'settings-auth.png')
   await page.keyboard.press('Escape')
   await page.waitForTimeout(500)
 

@@ -21,8 +21,10 @@ Written with node:test, covering:
 | `tests/plugin-contract.test.mjs` | Cordis plugin contract (loader normalize, Config validation, upstream-auth mode selection: a present registry selects the provider and never reads the dsh secret; no registry keeps the cookie fallback) |
 | `tests/patch-ports.test.mjs` | Bundle-patch port expression derivation (`--port` following); the remote-connection row is disabled by a field-level override only |
 | `tests/client-contract.test.mjs` | Client bundle contract (loader registration, inject alignment, api inject face, no ctx, externals) |
+| `tests/session-persistence-panel.test.mjs` | Panel session persistence: the switch only opens the confirmation dialog (never applies directly), a wrong password keeps the dialog open, in-flight de-duplication, Escape/Tab takeover, degraded and terminal copy, audit events |
 | `tests/audit-log.test.mjs` | Audit-log file sink (JSONL appends, daily rotation, stale-file adoption after restart, 90-day pruning, archive-name collision suffixes, write-failure isolation, 0600/0700 modes) |
 | `tests/auth.test.mjs` | Session-cookie primitives: `requestIsSecure` (TLS / X-Forwarded-Proto), cookie attributes, token parsing |
+| `tests/session-store.test.mjs` | Session-table persistence: AES-256-GCM sealing (no plaintext token), 0600 atomic write, password/OTP fingerprint binding, discard on load failure, delete-on-off semantics, a failed revocation write invalidates the whole table |
 | `tests/forward.test.mjs` | Hop-by-hop stripping on relayed responses (incl. the nginx intermittent empty-400 regression) and response relay; literal loopback matching in `isLoopbackAuthority` |
 | `tests/upstream-auth.test.mjs` | BrowserAuth record validation, cookie minting and rotation, no-secret degradation, plus the end-to-end HTTP/WS loopback hop (the dsh ≤ 0.2.2 path) |
 | `tests/upstream-provider.test.mjs` | The dsh ≥ 0.2.3 official authentication provider: random-credential comparison, forged-header stripping, registry probing, child-plugin registration and timeout, plus end-to-end HTTP/WS forwarding (no minted cookie, no credential on anonymous forwards) |

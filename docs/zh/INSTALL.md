@@ -23,7 +23,7 @@ dsh plugin --profile web add dsh-auth-gateway
 dsh plugin --profile web add github:xbzbing/dsh-auth-gateway
 
 # 指定版本 / 分支 / 提交
-dsh plugin --profile web add github:xbzbing/dsh-auth-gateway#v0.9.0
+dsh plugin --profile web add github:xbzbing/dsh-auth-gateway#v0.10.0
 dsh plugin --profile web add github:xbzbing/dsh-auth-gateway#main
 ```
 
@@ -32,7 +32,7 @@ dsh plugin --profile web add github:xbzbing/dsh-auth-gateway#main
 每个正式版与预发布都在 [GitHub Releases](https://github.com/xbzbing/dsh-auth-gateway/releases) 附带编译好的 tgz（含 client 构建产物），可直接把下载地址粘贴进 dsh 安装（预发布页正文里就有这条命令）：
 
 ```bash
-# <tag> 与 <version> 换成实际值，如 v0.9.0 / 0.9.0
+# <tag> 与 <version> 换成实际值，如 v0.10.0 / 0.10.0
 dsh plugin --profile web add https://github.com/xbzbing/dsh-auth-gateway/releases/download/<tag>/dsh-auth-gateway-<version>.tgz
 ```
 
@@ -123,6 +123,8 @@ dsh web --port 8080 --no-open
 ```
 
 > 升级不需要运行凭据命令——密码与 OTP 凭据存储与插件代码分离，升级不会影响。
+>
+> **重启是否踢人取决于会话持久化**：默认关闭，重启后需重新登录；在「认证设置 → 会话持久化」开启（或配置 `sessionPersistence: true`）后，未过期的会话随 `sessions.json` 一起恢复，升级/重启不再全员下线。修改密码或启停 OTP 仍会使全部票据失效。
 >
 > **部署层配置不随升级丢失**：`basePath` 等部署相关配置写在**部署方自己的 profile patch**（`~/.dsh/profiles/web/cordis.patch.yml`），不属于插件 bundle，升级/重装插件不会覆盖。插件默认 `basePath: /`（根路径）。
 >

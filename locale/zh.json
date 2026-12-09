@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "DSH 认证网关",
-    "description": "为 DSH Web 提供密码、TOTP 和审计保护的认证网关。",
+    "description": "为 DSH Web 提供密码 + TOTP 认证、可选会话持久化与登录审计的网关。",
     "detail": "docs/details/DETAIL.md"
   }
 }

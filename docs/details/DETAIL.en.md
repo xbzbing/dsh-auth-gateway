@@ -8,7 +8,7 @@ A Cordis plugin that puts an authentication gate in front of DeepSeek Harness We
 - **TOTP two-factor authentication**: optional, compatible with Google Authenticator, Authy, 1Password and other mainstream authenticators, with one-time backup codes; the OTP secret is sealed with AES-256-GCM on disk, so a disk leak no longer exposes the second-factor root secret directly;
 - **Real request interception**: unauthenticated `/api/*` calls get 401, page paths redirect to the login page, and WebSocket upgrades are rejected outright; authenticated traffic is forwarded transparently (Host/Origin rewritten to loopback, compatible with the internal trust fence);
 - **Layered brute-force protection**: per-source-IP lockout on password failures, plus a global rate limit and an independent OTP/backup-code limiter — login floods never block the event loop;
-- **Session management**: in-memory 256-bit tokens with HttpOnly + SameSite=Strict cookies; changing the password or disabling OTP revokes every session;
+- **Session management**: in-memory 256-bit tokens with HttpOnly + SameSite=Strict cookies; changing the password or disabling OTP revokes every session. **Optional persistence** (off by default; the panel switch asks for the current password again) seals the session table into `$DSH_HOME/auth-gateway/sessions.json` with AES-256-GCM, so a dsh restart no longer signs everyone out — and the table is bound to the password / OTP fingerprints, so changing either invalidates all of it;
 - **Login auditing**: sign-ins, sign-outs, password changes, and brute-force alerts are persisted to disk (JSONL, rotated daily, kept 90 days), never containing any credential.
 
 ## Repository

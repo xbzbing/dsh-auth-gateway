@@ -103,6 +103,7 @@ client 构建产物（`client/index.js` + `.map`）随源码入库，但 `build:
 
 ## 版本历史
 
+- `0.10.0`：会话表可选持久化（配置 `sessionPersistence` 或面板开关，切换需重新输入当前密码；AES-256-GCM 密封落盘并绑定密码 / OTP 指纹，吊销失败即整车失效，见 [ADR-0002](../adr/0002-session-persistence.md)）；设置面板新增会话持久化卡片与密码确认弹窗（自建 dialog 在捕获阶段接管 Escape/Tab），导航图标对齐宿主 16 网格与 medium 笔画（1.3）；`npm run check` 补 `session-store` / `session-persistence-panel` 两组测试；
 - `0.9.0`：dsh 0.2.3 起改用官方 `connection.authentication` 认证提供者（转发携带进程内随机凭据请求头，不再读 dsh 密钥、不再铸 cookie；0.2.2 及更早保留 cookie 签发回退，决策见 [ADR-0001](../adr/0001-official-authentication-provider.md)）；`publicPaths` 转发保留浏览器回环 Host，修复 dsh 0.2.3 上账号登录停在「等待登录」；bundle patch 禁用 dsh 0.2.3 的 remote-connection；支持区间上移至 0.2.3-alpha.2；
 - `0.8.7`：`publicPaths` 匿名放行 `GET /oauth/callback`（dsh 账号登录回调）并加固边界；账号登录远程限制的文档；Chromium 探测改用 Playwright 语义；
 - `0.8.6`：支持 dsh `--public-url` 并与控制台 URL 行对齐；声明 dsh 0.2.1-alpha.3 支持；

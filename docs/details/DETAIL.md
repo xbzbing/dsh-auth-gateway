@@ -8,7 +8,7 @@
 - **双因素认证（TOTP）**：可选启用，兼容 Google Authenticator、Authy、1Password 等主流认证器，含一次性备份代码；OTP 密钥以 AES-256-GCM 加密落盘，磁盘泄露不直接暴露第二因素根密钥；
 - **真实请求拦截**：未认证 `/api/*` 返回 401、页面路径重定向登录页、WebSocket 升级直接拒绝；认证通过后透明转发（Host/Origin 回环改写，兼容内部 trust fence）；
 - **多层防爆破**：密码失败按来源 IP 锁定 + 全局限流 + OTP/备份码独立限流，登录洪峰不阻塞事件循环；
-- **会话管理**：内存 256-bit token，HttpOnly + SameSite=Strict Cookie，修改密码或停用 OTP 时吊销全部会话；
+- **会话管理**：内存 256-bit token，HttpOnly + SameSite=Strict Cookie，修改密码或停用 OTP 时吊销全部会话；**可选会话持久化**（默认关闭，面板开关需重新输入当前密码）：开启后会话表以 AES-256-GCM 密封写入 `$DSH_HOME/auth-gateway/sessions.json`，dsh 重启不再全员掉线，且与密码 / OTP 指纹绑定——凭据一变即整表失效；
 - **登录审计**：登录/登出/改密与暴力破解告警持久化落盘（JSONL，按天轮转，保留 90 天），不含任何凭据。
 
 ## 仓库

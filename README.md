@@ -18,7 +18,7 @@
 
 **官方认证提供者接入（dsh 0.2.3 起）**：0.2.2 及以前，dsh 没有为「在前面再套一层认证网关」预留任何集成通道；0.2.3 起 Connection 新增认证提供者注册表，通道由此打开——webserver 准入时依次询问已注册的提供者，第一个认出凭据者胜出（否则 401），官方 Token 与 remote-connection 都经它接入。网关与 dsh 同进程，直接向注册表注册自己的提供者：回环一跳附带进程内随机生成的凭据，提供者认出即放行，因此不再需要读取密钥记录、复刻 BrowserAuth cookie 的私有格式（动机与取舍见 [ADR-0001](docs/adr/0001-official-authentication-provider.md)）。dsh 0.2.2 及以下沿用 cookie 签发，启动时按版本自动选择。注册表只承担准入核验——登出、密码 / 多因素、防爆破、登录审计仍一概没有，全部由网关补上。
 
-本项目支持 `0.1.5-rc.2 <= dsh <= 0.2.3-alpha.2`；`0.2.2-rc.2` 与 `0.2.3-alpha.2` 已完成隔离 profile 端到端验证。
+本项目支持 `0.1.5-rc.2 <= dsh <= 0.2.3-alpha.4`；`0.2.2-rc.2` 与 `0.2.3-alpha.4` 已完成隔离 profile 端到端验证。
 
 > **已知缺陷**：**远程访问（域名 / 反向代理 / 局域网 IP 等非回环 http 入口）下无法登录 DeepSeek 账号**——点左下角「登录 DeepSeek 账号」会立即报「登录失败」，**其余功能均正常**（会话、模型、工具、设置面板等）。根因在 dsh 上游：账号登录要求**浏览器 origin** 是带显式非零端口的回环 http 地址，而回环地址只在**浏览器所在机器**上解析——**本插件无法在服务端绕过它**（远程访问正是本插件提供的形态，所以该限制在这个部署形态下必然遇到）。判别与证据见 [docs/zh/TROUBLESHOOTING.md](docs/zh/TROUBLESHOOTING.md) 第 10 节。
 >
@@ -155,8 +155,8 @@ flowchart LR
 
 ## 验证概览
 
-- 单元与契约测试：`npm test`（覆盖 basePath 路由/重定向/转发、PWA 元数据放行、登录审计、审计日志轮转/清理、OTP 安全回归、client 契约、patch 端口推导）
-- 部署流水线：`npm run deploy`（语法检查 → 全量测试 → 同步到 DSH 安装目录 → 安装后验证）
+- 单元与契约测试：`npm test`（覆盖 basePath 路由/重定向/转发、PWA 元数据放行、登录审计、审计日志轮转/清理、OTP 安全回归、会话持久化的密封落盘与面板确认弹窗、client 契约、patch 端口推导）
+- 部署流水线：`npm run deploy`（语法检查 → 类型检查 → 全量测试 → client 产物新鲜度 → 同步到 DSH 安装目录 → 安装后验证）
 - 实机端到端：`node scripts/e2e.mjs`（Playwright，登录/2FA/改密全流程）
 - 门禁验证：`./scripts/verify.sh`（curl，401/302/WS 拒绝/锁定）
 

@@ -23,7 +23,7 @@ dsh plugin --profile web add dsh-auth-gateway
 dsh plugin --profile web add github:xbzbing/dsh-auth-gateway
 
 # pinned version / branch / commit
-dsh plugin --profile web add github:xbzbing/dsh-auth-gateway#v0.9.0
+dsh plugin --profile web add github:xbzbing/dsh-auth-gateway#v0.10.0
 dsh plugin --profile web add github:xbzbing/dsh-auth-gateway#main
 ```
 
@@ -32,7 +32,7 @@ dsh plugin --profile web add github:xbzbing/dsh-auth-gateway#main
 Every stable and pre-release ships a pre-built tgz (client bundle included) on [GitHub Releases](https://github.com/xbzbing/dsh-auth-gateway/releases); paste the download URL straight into dsh to install — the pre-release page body carries this exact command:
 
 ```bash
-# Replace <tag> and <version> with real values, e.g. v0.9.0 / 0.9.0
+# Replace <tag> and <version> with real values, e.g. v0.10.0 / 0.10.0
 dsh plugin --profile web add https://github.com/xbzbing/dsh-auth-gateway/releases/download/<tag>/dsh-auth-gateway-<version>.tgz
 ```
 
@@ -124,6 +124,8 @@ dsh web --port 8080 --no-open
 ```
 
 > No credential command is needed when upgrading — password and OTP credential storage is separate from the plugin code, so upgrades do not affect it.
+>
+> **Whether a restart signs everyone out depends on session persistence**: off by default, so a restart requires signing in again; once enabled under "Auth Settings → Session persistence" (or `sessionPersistence: true`), unexpired sessions come back with `sessions.json` and an upgrade/restart no longer drops everyone. Changing the password or enabling/disabling OTP still invalidates every ticket.
 >
 > **Deployment-layer config survives upgrades**: deployment config like `basePath` lives in the **deployer's own profile patch** (`~/.dsh/profiles/web/cordis.patch.yml`), not in the plugin bundle, so it is not overwritten by upgrades/reinstalls. The plugin defaults to `basePath: /` (root path).
 >

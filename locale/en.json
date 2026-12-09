@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "DSH Auth Gateway",
-    "description": "An authentication gateway for DSH Web with password, TOTP, and audit protection.",
+    "description": "An authentication gateway for DSH Web with password + TOTP sign-in, optional session persistence, and a login audit trail.",
     "detail": "docs/details/DETAIL.en.md"
   }
 }

@@ -486,10 +486,15 @@ window.__ModuleLoader__.load({
 		var import_jsx_runtime = require("react/jsx-runtime");
 		function Icon({ name, size = 16, color = "currentColor", style }) {
 		  const paths = {
-		    // Padlock: the login gate itself.
+		    // Padlock: the login gate itself. Proportions matter more than the box: a
+		    // body wider than ~1.4:1 with a short, narrow shackle reads as a suitcase,
+		    // not a lock (the first pass here was 11.4 x 7 with the shackle arc sitting
+		    // straight on the lid, and it read as exactly that). Body 9.2 x 7.5
+		    // (1.23:1), corner radius 21% of the height, shackle 58% of the body width
+		    // with legs long enough (legs + radius = 5.2) that the U is legible at 16px.
 		    lock: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
-		      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", { x: "2.3", y: "6.6", width: "11.4", height: "7", rx: "2.2" }),
-		      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M5.1 6.6V5a2.7 2.7 0 0 1 5.4 0v1.6" })
+		      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", { x: "3.4", y: "6.85", width: "9.2", height: "7.5", rx: "1.55" }),
+		      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M5.35 6.85V4.3a2.65 2.65 0 0 1 5.3 0v2.55" })
 		    ] }),
 		    // Key: the password.
 		    key: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
@@ -523,7 +528,7 @@ window.__ModuleLoader__.load({
 		      fill: "none",
 		      "aria-hidden": "true",
 		      stroke: color,
-		      strokeWidth: "1.5",
+		      strokeWidth: "1.3",
 		      strokeLinecap: "round",
 		      strokeLinejoin: "round",
 		      style: { flexShrink: 0, display: "block", ...style },

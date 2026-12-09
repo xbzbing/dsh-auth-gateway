@@ -29,11 +29,16 @@ export function Icon({ name, size = 16, color = 'currentColor', style }) {
   // narrower than its neighbours. Every path below spans roughly 2..14 of the
   // 16-unit box, which is the host's optical frame.
   const paths = {
-    // Padlock: the login gate itself.
+    // Padlock: the login gate itself. Proportions matter more than the box: a
+    // body wider than ~1.4:1 with a short, narrow shackle reads as a suitcase,
+    // not a lock (the first pass here was 11.4 x 7 with the shackle arc sitting
+    // straight on the lid, and it read as exactly that). Body 9.2 x 7.5
+    // (1.23:1), corner radius 21% of the height, shackle 58% of the body width
+    // with legs long enough (legs + radius = 5.2) that the U is legible at 16px.
     lock: (
       <>
-        <rect x="2.3" y="6.6" width="11.4" height="7" rx="2.2" />
-        <path d="M5.1 6.6V5a2.7 2.7 0 0 1 5.4 0v1.6" />
+        <rect x="3.4" y="6.85" width="9.2" height="7.5" rx="1.55" />
+        <path d="M5.35 6.85V4.3a2.65 2.65 0 0 1 5.3 0v2.55" />
       </>
     ),
     // Key: the password.
@@ -70,7 +75,10 @@ export function Icon({ name, size = 16, color = 'currentColor', style }) {
   return (
     <svg
       width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true"
-      stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"
+      // 1.3 is the host's own "medium" icon weight (ICON_MEDIUM_STROKE in
+      // dsh-client-ui-primitives); at 1.5 these 16px glyphs read heavier — and
+      // therefore blockier — than the shell's nav icons next to them.
+      stroke={color} strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"
       style={{ flexShrink: 0, display: 'block', ...style }}
     >
       {paths[name] ?? paths.info}

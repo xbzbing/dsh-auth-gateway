@@ -50,6 +50,31 @@ function loadBundle() {
   return handoff
 }
 
+test('the panel guards the security writes against double submits and stale state', () => {
+  const card = readFileSync(new URL('../client/src/session-persistence-card.jsx', import.meta.url), 'utf8')
+  const dialog = readFileSync(new URL('../client/src/session-persistence-dialog.jsx', import.meta.url), 'utf8')
+  // The switch only opens a dialog: the card must not carry the password form
+  // itself, or a change could be applied without the explicit confirmation.
+  assert.ok(!card.includes('type="password"'), 'the card must not render the confirmation form')
+  assert.ok(dialog.includes('role="dialog"') && dialog.includes('aria-modal="true"'),
+    'the confirmation is a real modal dialog')
+  assert.ok(dialog.includes("event.key === 'Escape'"), 'Escape closes the dialog')
+  // A repeated Enter/click during the scrypt + record write would POST twice:
+  // two record writes and a second wrong-password attempt.
+  assert.ok(source.includes('if (persistSaving || persistTarget === null || persistPassword.length === 0) return'),
+    'the container must refuse a second persistence submit while one is in flight')
+  assert.ok(dialog.includes('disabled={saving}'), 'the password field is disabled while saving')
+  assert.ok(dialog.includes('!saving && password.length > 0'), 'Enter must obey the in-flight rule')
+  // A non-durable sign-out leaves a dead session behind; the panel must not
+  // keep showing a signed-in card with a clickable sign-out.
+  assert.ok(source.includes('signOutFailed'), 'the panel renders a terminal sign-out state')
+  assert.ok(code.includes('signOutFailed'), 'the built bundle carries the terminal state')
+  // Disabling 2FA revokes every session server-side; the panel must follow the
+  // redirect instead of pretending the session still works.
+  assert.ok(source.includes('data.sessionRevoked === true'), 'the panel follows the OTP-disable revocation')
+  assert.ok(source.includes("'onboarding-required': 'onboarding'"), 'the onboarding refusal has its own message')
+})
+
 test('client bundle registers with the dsh loader and exports the plugin contract', () => {
   const handoff = loadBundle()
   assert.equal(handoff.id, 'dsh-auth-gateway')

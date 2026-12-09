@@ -13,8 +13,9 @@ host (zero build, node:crypto / node:http)
 ├── lib/gateway-panel-api.js # Settings-panel API (/login-api/*: settings, session probe, cookie-secure runtime override, version)
 ├── lib/forward.js    # HTTP/WS forwarding plumbing (loopback Host/Origin rewrite, upgrade piping, lanAddresses)
 ├── lib/upstream-auth.js # dsh 0.1.2–0.2.2 upstream browser-auth bridge (secret via the credentials service, minted loopback-hop cookie; record-late fast retry / background probing and rotation re-mint)
-├── lib/upstream-provider.js # dsh ≥ 0.2.3 official upstream authentication provider (connection.authentication registration, gateway owner Peer, per-process random credential header; see adr/0001)
-├── lib/auth.js       # Session table & cookies: in-memory 256-bit tokens, onboarding/OTP state flags, revocation on password change
+├── lib/upstream-provider.js # dsh ≥ 0.2.3 official upstream authentication provider (connection.authentication registration, gateway owner Peer, per-process random credential header; see ../adr/0001)
+├── lib/auth.js       # Session table & cookies: 256-bit tokens, onboarding/OTP state flags, revocation on password change; optionally takes a persistence half (best-effort writes, strict/fail-closed revocations)
+├── lib/session-store.js # Optional session-table persistence (OFF by default): sessions.json, AES-256-GCM sealed, 0600 atomic write, password/OTP fingerprint binding (a mismatch discards the whole table), load failures degrade to an empty table
 ├── lib/rate-limit.js # Three-layer brute-force state machine (global window / per-address lockout / OTP window)
 ├── lib/paths.js      # $DSH_HOME path resolution (credential dir, audit-log dir)
 ├── lib/audit-log.js  # Audit-log file sink (JSONL, $DSH_HOME/auth-gateway/log/audit.log, daily rotation, 90-day retention)
@@ -38,9 +39,11 @@ client (optional, source-built)
 ├── client/src/index.jsx        # Panel container: all state/handlers, the api factory, slot registration (settings.section)
 ├── client/src/locales.js       # zh/en dictionaries (own namespace)
 ├── client/src/styles.js        # dsh design tokens + shared style objects
-├── client/src/ui.jsx           # Button / Pill / StatusBanner primitives
-├── client/src/*-card.jsx       # Presentational cards (OTP/password/session/cookie-Secure/about): props in, no state or requests
+├── client/src/ui.jsx           # Button / Pill / StatusBanner / Icon (inline SVG) / Switch (role=switch) primitives
+├── client/src/*-card.jsx       # Presentational cards (OTP/password/session/cookie-Secure/session-persistence/about): props in, no state or requests
+├── client/src/section-icon.jsx # Settings nav icon (official settings.section.icon slot, id equal to this plugin's section, replacing the gear fallback for unknown ids)
 ├── client/src/otp-setup-dialog.jsx # OTP setup dialog (scan / verify / one-time backup codes)
+├── client/src/session-persistence-dialog.jsx # Password confirmation dialog for the persistence switch (owns Escape/Tab in the capture phase)
 ├── client/src/cookie-secure.js # Cookie-Secure state derivation (pure, unit-tested)
 ├── client/src/update-notice.js # Update-notice derivation (pure, unit-tested)
 └── client/build.mjs            # esbuild build → client/index.js (served by dsh via exports["./client"])
@@ -52,7 +55,7 @@ scripts / tests
 ├── scripts/verify.sh         # curl gate verification (401/302/WS rejection/lockout)
 ├── scripts/reset.mjs         # dsh-auth-gateway-reset: deletes only password.json (bilingual output)
 ├── scripts/uninstall.mjs     # dsh-auth-gateway-uninstall: deletes the whole auth-gateway/ (bilingual output)
-└── tests/                    # 22 node:test suites (gateway/config/policy/otp/locale/basepath/forward/upstream-auth/rate-limit/cookie-secure/audit-log and more; the full list is in package.json's test script)
+└── tests/                    # 25 node:test suites (gateway/config/policy/otp/locale/basepath/forward/upstream-auth/rate-limit/cookie-secure/audit-log and more; the full list is in package.json's test script)
 ```
 
 Design points:
@@ -65,7 +68,7 @@ Design points:
 - **The one outbound request, off by default**: `lib/update-check.js` queries the public npm registry for the `latest` tag behind the panel's "check for updates" action (the version number and repository link come from the local `package.json` and need no network). Automatic checks are **off** by default (`updateCheck: false`), so a fresh install never calls out; exactly two things trigger a request — a user pressing the button (`GET /login-api/version?refresh=1`), or the operator enabling `updateCheck` so opening the panel checks once. The constraints are hard: **never on the auth or panel critical path**, results AND failures are cached in memory (6h success / 15min failure, plus a 5s floor on repeated manual clicks), it never throws (a failure degrades to "cannot check", never to "up to date"), and an expired result is not presented as a verdict (`lastKnown()` reports only a cache entry within its TTL). See SECURITY.md;
 - **Bilingual pages**: `lib/locale.js` reads `locale.preference` from the official `settings` service, then falls back to the request's `Accept-Language` and zh; error messages are maintained in one place, `lib/errors.js` (login failures return the single `invalid-credentials` code to prevent credential enumeration);
 - **Login audit**: login success/failure/logout/password change and OTP enable/disable go through the `gateway.onAuthEvent` callback to the audit log (`ctx.logger.info`, only event kind + IP + reason — never credentials) and, together with brute-force alerts (`onSecurityEvent`), are appended by lib/audit-log.js to `$DSH_HOME/auth-gateway/log/audit.log` (JSONL, daily rotation, 90-day retention; write failures only warn and never touch the auth flow) — the current dsh runtime keeps `ctx.logger` records in an in-memory buffer only, so this file is the single persistent audit record;
-- **Storage**: atomic writes (temp + rename), 0600/0700, same pattern as the password; the OTP secret is stored AES-256-GCM encrypted (master key from `DSH_AUTH_GATEWAY_MASTER_KEY` or `auth-gateway/otp-master.key`, see SECURITY.md).
+- **Storage**: atomic writes (temp + rename), 0600/0700, same pattern as the password; the OTP secret is stored AES-256-GCM encrypted (master key from `DSH_AUTH_GATEWAY_MASTER_KEY` or `auth-gateway/otp-master.key`, see SECURITY.md). Optional session persistence (off by default) seals `sessions.json` with the same master key and binds it to the password/OTP fingerprints — a credential change discards the whole table on the next load, and an OFF start deletes a leftover file (see [ADR-0002](../adr/0002-session-persistence.md)).
 
 ## Build
 
@@ -100,7 +103,7 @@ This project was developed and tested by **DeepSeek Harness (dsh)**. The early d
 
 ## Version history
 
-- `0.9.0`: from dsh 0.2.3 the gateway authenticates upstream through the official `connection.authentication` provider (forwards carry a per-process random credential header; no dsh secret is read and no cookie minted; 0.2.2 and earlier keep the cookie-minting fallback — decision in [ADR-0001](adr/0001-official-authentication-provider.md)); `publicPaths` forwards keep a loopback browser Host, fixing account sign-in stalling at "waiting for sign-in" on dsh 0.2.3; the bundle patch disables dsh 0.2.3's remote-connection; support range raised to 0.2.3-alpha.2;
+- `0.9.0`: from dsh 0.2.3 the gateway authenticates upstream through the official `connection.authentication` provider (forwards carry a per-process random credential header; no dsh secret is read and no cookie minted; 0.2.2 and earlier keep the cookie-minting fallback — decision in [ADR-0001](../adr/0001-official-authentication-provider.md)); `publicPaths` forwards keep a loopback browser Host, fixing account sign-in stalling at "waiting for sign-in" on dsh 0.2.3; the bundle patch disables dsh 0.2.3's remote-connection; support range raised to 0.2.3-alpha.2;
 - `0.8.7`: `publicPaths` exempts `GET /oauth/callback` anonymously (the dsh account-sign-in callback) with hardened boundaries; docs on the remote account-sign-in limit; Chromium discovery follows Playwright semantics;
 - `0.8.6`: support dsh `--public-url` and align the console URL line; declare dsh 0.2.1-alpha.3 support;
 - `0.8.5`: support range tracks dsh 0.2.x; NGINX docs clarify it does not rely on dsh's native `--public-url`; update-check result moves beside the button;

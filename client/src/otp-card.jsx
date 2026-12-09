@@ -6,7 +6,7 @@
  * request, so this file is a pure function of its props.
  */
 
-import { Button, Pill } from './ui.jsx'
+import { Button, Icon, Pill } from './ui.jsx'
 import { CARD, CARD_HEAD, CARD_TITLE, DESC, INNER_BOX, INPUT, ROW, T, focusProps } from './styles.js'
 
 export function OtpCard({
@@ -16,7 +16,8 @@ export function OtpCard({
   return (
     <div style={CARD}>
       <div style={CARD_HEAD}>
-        <span style={CARD_TITLE}>🔐 {t('otp.title')}</span>
+        <Icon name="lock" size={16} color={T.textSecondary} />
+        <span style={CARD_TITLE}>{t('otp.title')}</span>
         {enabled ? <Pill tone="success">{t('otp.enabled')}</Pill> : <Pill>{t('otp.disabled')}</Pill>}
       </div>
       <p style={DESC}>{t('otp.desc')}</p>
@@ -32,8 +33,8 @@ export function OtpCard({
           <input
             type="text" placeholder={t('otp.codePlaceholder')}
             value={code} onChange={(e) => onCodeChange(e.target.value)}
-            style={INPUT} autoFocus {...focusProps}
-            onKeyDown={(e) => { if (e.key === 'Enter') onDisable() }}
+            style={INPUT} autoFocus disabled={disabling} {...focusProps}
+            onKeyDown={(e) => { if (e.key === 'Enter' && !disabling && code.trim()) onDisable() }}
           />
           <div style={ROW}>
             <Button variant="danger" onClick={onDisable} disabled={disabling}>

@@ -12,7 +12,7 @@
 // (PLATFORM_MODULES), so it resolves as a baseline external like react — no
 // `dsh.client.external` entry, no bundled copy of host UI.
 import { Menu } from '@deepseek-ai/dsh-client-ui-primitives'
-import { Button, Pill } from './ui.jsx'
+import { Button, Icon, Pill } from './ui.jsx'
 import { CARD, CARD_HEAD, CARD_TITLE, DESC, DESC_FLUSH, T } from './styles.js'
 
 export function CookieSecureCard({
@@ -22,7 +22,8 @@ export function CookieSecureCard({
   return (
     <div style={CARD}>
       <div style={CARD_HEAD}>
-        <span style={CARD_TITLE}>🛡️ {t('cookie.title')}</span>
+        <Icon name="shield" size={16} color={T.textSecondary} />
+        <span style={CARD_TITLE}>{t('cookie.title')}</span>
         <Pill tone={secureEffective ? 'success' : (secureState === 'auto-http' ? 'neutral' : 'warn')}>
           {secureEffective ? t('cookie.pill.effective')
             : (secureState === 'off' ? t('cookie.pill.off') : t('cookie.pill.ineffective'))}

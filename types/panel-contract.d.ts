@@ -27,6 +27,9 @@ export type CookieSecureMode = 'auto' | true | false
 /** Whether the effective policy comes from the deployment config or a panel override. */
 export type CookieSecureSource = 'deployment' | 'panel'
 
+/** Where the effective session-persistence decision comes from. */
+export type SessionPersistenceSource = 'deployment' | 'panel'
+
 /**
  * The plugin's own block inside `config`. Index-signature'd because the body
  * spreads the whole resolved OTP config (issuer, period, window, …); the
@@ -44,6 +47,10 @@ export interface PanelPluginConfig {
   cookieSecure?: CookieSecureMode
   /** Where {@link cookieSecure} comes from. */
   cookieSecureSource?: CookieSecureSource
+  /** Effective session-persistence decision (panel override beats the config). */
+  sessionPersistence?: boolean
+  /** Where {@link sessionPersistence} comes from. */
+  sessionPersistenceSource?: SessionPersistenceSource
 }
 
 /** Body of `GET /login-api/settings`. */
@@ -72,4 +79,23 @@ export interface PanelVersionBody {
     /** Failure reason when the check could not complete; null when it did. */
     error?: string | null
   }
+}
+
+/**
+ * Body of `POST /login-api/session-persistence`.
+ *
+ * `durable` reports whether the on-disk state now matches the decision
+ * (table written / file deleted). A false is a DEGRADED success, not a
+ * failure: the sessions stay valid in memory, so a disk problem can never
+ * lock the operator out — the panel just says the file is not in sync.
+ */
+export interface PanelSessionPersistenceBody {
+  ok: boolean
+  sessionPersistence?: boolean
+  sessionPersistenceSource?: SessionPersistenceSource
+  durable?: boolean
+  /** Machine code on failure (`bad-payload`, `invalid-password`, `rate-limited`,
+   *  `too-many-attempts`, `storage-unavailable`, `storage-failed`). */
+  error?: string
+  retryAfterSeconds?: number
 }

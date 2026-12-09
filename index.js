@@ -33,7 +33,7 @@ export { Config }
  * panel's cookieSecure override. `connection` orders the gateway after
  * Connection: on dsh >= 0.2.3 Connection exists only once its
  * `connection.authentication` registry does, so the upstream-auth mode is
- * settled when apply runs (docs/zh/adr/0001).
+ * settled when apply runs (docs/adr/0001).
  */
 export const inject = ['webServer', 'credentials', 'settings', 'connection']
 
@@ -42,6 +42,9 @@ const UPSTREAM_RECORD_KEY = 'client-connection/browser-session'
 
 /** Our own credential record holding the panel's cookieSecure override. */
 const COOKIE_SECURE_RECORD = 'dsh-auth-gateway/cookie-secure'
+
+/** Our own credential record holding the panel's session-persistence decision. */
+const SESSION_PERSISTENCE_RECORD = 'dsh-auth-gateway/session-persistence'
 
 /**
  * Build the upstream browser-auth secret source (see
@@ -98,11 +101,40 @@ function cookieSecureOverrideStore(ctx) {
 }
 
 /**
+ * Build the credential-record persistence half of the session-persistence
+ * decision (the settings panel writes it via POST /login-api/session-persistence).
+ * Same shape as the cookieSecure store: a grant payload in our own scope,
+ * which the credentials seam treats as opaque.
+ * @param {import('@deepseek-ai/cordis').Context} ctx
+ */
+function sessionPersistenceStore(ctx) {
+  return {
+    read: async () => {
+      try {
+        const record = await ctx.credentials.readRecord(SESSION_PERSISTENCE_RECORD)
+        const enabled = record?.kind === 'grant' ? record.payload?.enabled : undefined
+        return typeof enabled === 'boolean' ? enabled : null
+      } catch (err) {
+        // A broken record must not brick startup: fall back to the
+        // deployment config, keep the panel's write path available (a failed
+        // write reports storage-failed).
+        ctx.logger.warn('[dsh-auth-gateway] 读取会话持久化面板设置失败，回退到部署配置: %s',
+          err instanceof Error ? err.message : String(err))
+        return null
+      }
+    },
+    write: async (enabled) => {
+      await ctx.credentials.modifyRecord(SESSION_PERSISTENCE_RECORD, async () => ({ kind: 'grant', payload: { enabled } }))
+    },
+  }
+}
+
+/**
  * @param {import('@deepseek-ai/cordis').Context} ctx
  * @param {object} [config] - plugin config from the composition
  */
 export async function apply(ctx, config) {
-  // Upstream authentication, chosen once at startup (docs/zh/adr/0001):
+  // Upstream authentication, chosen once at startup (docs/adr/0001):
   //   dsh >= 0.2.3 — register the gateway's own provider on the official
   //     `connection.authentication` registry; forwards carry a per-process
   //     header credential and no dsh secret is ever read;
@@ -116,6 +148,11 @@ export async function apply(ctx, config) {
   // already applies it (empty record → the composition value rules).
   const cookieSecureOverrideStoreInstance = cookieSecureOverrideStore(ctx)
   const cookieSecureOverride = await cookieSecureOverrideStoreInstance.read()
+  // Same for the session-persistence decision, read BEFORE the gateway listens
+  // so the very first request already sees the effective value (and, when it
+  // is on, the persisted session table is restored before anything is served).
+  const sessionPersistenceStoreInstance = sessionPersistenceStore(ctx)
+  const sessionPersistenceOverride = await sessionPersistenceStoreInstance.read()
   // Running version + repository, read from the package.json shipped beside
   // this module: the settings panel displays them and the update check
   // compares against them. Read once per apply — a deploy replaces both the
@@ -152,6 +189,8 @@ export async function apply(ctx, config) {
     versionInfo: packageMeta,
     cookieSecureOverride,
     cookieSecureOverrideStore: cookieSecureOverrideStoreInstance,
+    sessionPersistenceOverride,
+    sessionPersistenceStore: sessionPersistenceStoreInstance,
     // Automatic checks are opt-IN (default off), so a fresh install makes no
     // outbound request. The panel's "check for updates" button drives an
     // explicit on-demand check whatever this is set to.
@@ -295,12 +334,20 @@ export async function apply(ctx, config) {
       'otp-enable-failed': '启用 OTP 失败',
       'otp-disabled': '禁用 OTP 成功',
       'otp-disable-failed': '禁用 OTP 失败',
+      'session-persistence-change': '会话持久化设置已变更',
+      'session-persistence-change-failed': '会话持久化设置变更失败',
+      'session-persist-failed': '会话落盘失败',
+      'session-persistence-restore': '会话持久化启动恢复',
     }[kind] ?? kind
     ctx.logger.info('[dsh-auth-gateway] %s ip=%s%s', label, ip, detail)
     auditLog.append(payload)
   }
 
   // Fail loud on a taken port (misconfiguration), like the webserver does.
+  // Restore the persisted session table BEFORE the listener starts — and
+  // after both sinks above are wired, so a discarded or unreadable table is
+  // warned about and audited instead of vanishing silently.
+  gateway.restorePersistedSessions()
   await gateway.start()
 
   // First run: mint an auto-generated initial password BEFORE the gateway

@@ -13,13 +13,15 @@ lib/
   gateway-panel-api.js 设置面板 API（/login-api/*，含 cookieSecure 运行时覆盖）
   forward.js    HTTP/WS 转发管道：Host/Origin 回环改写、upgrade 双向管道、lanAddresses
   upstream-auth.js 上游 BrowserAuth cookie 铸造（credentials record 读密钥 + 缓存；dsh <= 0.2.2 回退路径）
-  upstream-provider.js 上游官方认证提供者（dsh >= 0.2.3：connection.authentication + 进程内随机凭据请求头，见 docs/zh/adr/0001）
+  upstream-provider.js 上游官方认证提供者（dsh >= 0.2.3：connection.authentication + 进程内随机凭据请求头，见 docs/adr/0001）
   rate-limit.js 三层防爆破状态机（全局限流 / 按地址锁定 / OTP 窗口）
-  auth.js       内存会话表（256-bit token）+ Cookie 编解码
+  auth.js       会话表（256-bit token）+ Cookie 编解码；持久化开关/冻结与吊销语义（签发 best-effort、吊销 strict）
   audit-log.js  审计日志文件 sink（JSONL，$DSH_HOME/auth-gateway/log/audit.log，按天轮转、保留 90 天）
   locale.js     页面语言解析（settings preference > Accept-Language > zh）
   errors.js     页面错误文案总字典（中英；errorsFor 按页选取 + 场景覆盖）
   store.js      密码存储（异步 scrypt，$DSH_HOME/auth-gateway/password.json）
+  session-store.js 会话表可选持久化（默认关闭）：sessions.json AES-256-GCM 密封、0600 原子写、
+                密码/OTP 指纹绑定；加载失败一律丢弃文件，绝不阻塞登录页
   otp-store.js  OTP 记录（mtime+size 缓存；secret AES-256-GCM 密封落盘）
   otp-crypto.js 主密钥解析（env > key 文件）与 seal/unseal；解密失败分类为 OTPCryptoError
   totp.js       TOTP RFC 6238/4226 + 备份码；qr-svg.js 零依赖 QR SVG
@@ -31,14 +33,15 @@ lib/
   update-check.js 新版本检查：唯一的对外请求（npm registry latest），默认不自动发起、仅手动按钮或 updateCheck=true 触发；TTL 缓存、绝不抛错
   lan-trust-script.js 认证后 LAN trust bootstrap（透传代理仅拦截 connection 注册，见下方安全例外）
 client/         设置面板（slot settings.section）；src/index.jsx 为容器（全部 state/handler + api 工厂 + slot 注册），
-                展示卡片 src/*-card.jsx 与 src/otp-setup-dialog.jsx（只吃 props、无 state 无请求）、
+                展示卡片 src/*-card.jsx 与 src/otp-setup-dialog.jsx、src/session-persistence-dialog.jsx
+                （只吃 props、无 state 无请求）、
                 字典 src/locales.js、设计 token/样式 src/styles.js、原语 src/ui.jsx；
                 index.js+.map 为入库构建产物（npm run build:client 重建）
 locale/          插件管理页展示用的标题/描述字典（zh.json / en.json）；icon.svg 为插件图标（package.json 的 icon 字段），dsh 0.1.7 起不执行插件代码即可读取
 scripts/        deploy.sh 同步流水线；verify.sh/e2e.mjs 实机验证；
                 reset.mjs/uninstall.mjs 凭据命令（bin）；screenshots.mjs README 截图
 tests/          node:test 单测（文件清单见 package.json 的 test script）
-docs/           zh/ 与 en/ 双语文档目录（架构决策记录在 zh|en/adr/）
+docs/           zh/ 与 en/ 双语文档目录（成对）；adr/ 架构决策记录，仅中文（<编号>-<slug>.md，索引见 adr/README.md）
 .github/        GitHub Actions CI（workflows/ci.yml）：check 矩阵（Node 20/22/24）+ client 产物新鲜度 + lock 源检查
 ```
 
@@ -70,10 +73,12 @@ npm run deploy        # 语法检查 → 类型检查 → 测试 → 同步到 $
 - **Cordis patch 的 `config:` 是整对象替换**：profile patch 覆盖字段时必须重申 bundle patch 的全部字段（含 `!!js` 动态端口表达式），漏写即回退默认值。
 - **客户端面板经注入的 basePath 全局量构造 API 路径**（`window.__dshAuthGatewayBasePath__`，由 index.js tapIndex 写入）：面板内禁止根绝对路径 fetch/跳转，否则子路径部署失效。
 - **client 契约测试对 `client/src/index.jsx` 做源码字符串断言**：`tests/client-contract.test.mjs` 用 `source.includes(...)` 在 **index.jsx 文本**上钉住 `config?.['dsh-auth-gateway']`、`cfg.cookieSecure`、`cfg.cookieSecureSource`、`data.requestSecure`、`setCookieSecure: async`、`resetCookieSecure: async`、`const inject = ['slots', 'locale', 'connection']`、`function UserSettingsPanel({ api, t })`、`__dshAuthGatewayBasePath__`，并断言不得出现 `MutationObserver`/`NAV_MARKER`。因此全部 state/handler 与 api 工厂必须留在 index.jsx；把**展示**卡片拆到 `src/*-card.jsx` 是安全的（它们只吃 props），但搬走上述任一字符串前，必须同步把该测试的 `source` 改成 `client/src/` 下全部源码的拼接，否则测试会静默失败或被迫回退重构。
+- **面板图标统一画在 16 网格上**：`Icon`（client/src/ui.jsx）用 `viewBox="0 0 16 16"`，笔画落在约 2–14、`strokeWidth` 1.3——这是宿主自己的 medium 笔画（`ICON_MEDIUM_STROKE`），`settings.section.icon` 的光学尺寸就是这个网格（官方 nav 图标 ink 宽约 11.3–12.3px）。画在 20 网格再缩到 16px 会比相邻图标小约 20%，笔画用 1.5 又比相邻图标重一档，导航栏里都肉眼可见。**画锁要有锁的比例**：锁体宽高比控制在 ~1.2–1.3:1（早期 11.4×7 的扁盒子加个短 shackle 会被读成手提箱），横档宽度约锁体 55–60%，腿长要够，让 U 形在 16px 下仍可辨认。
+- **自建弹窗必须自己接管 Escape/Tab**：设置面板宿主用 document 级（冒泡阶段）的 Escape 关闭自己，面板内的自建 dialog 若只监听冒泡，按 Escape 会连带关掉整个设置面板。`session-persistence-dialog.jsx` 的做法是在 document 上用**捕获阶段**监听，`preventDefault()` + `stopImmediatePropagation()` 抢占 Escape，并把 Tab 限制在弹窗内；新增弹窗照此办理。
 - **`settings.section` 的 `order` 必须严格大于官方全部 section 的最大值**：slot 列表按 `order` 稳定排序，与官方取值相等时位置由插件加载顺序决定；第三方面板必须落在所有官方菜单之后。
 - **登录失败只返回统一错误码** `invalid-credentials`（防凭据枚举）；受保护流程（OTP 绑定/禁用）才允许细分错误码。页面文案一律走 lib/errors.js 字典，不硬编码。
 - **安全状态变更必须留审计**：登录/登出/改密/OTP 启停经 `onAuthEvent` 输出（只含 kind/ip/reason，绝不带凭据），并与暴力破解告警（`onSecurityEvent`）一同落盘 `audit.log`（lib/audit-log.js）；错误密码计入与登录共享的按地址锁定。
-- **凭据落盘模式**：原子写（temp + rename）、文件 0600 / 目录 0700；scrypt 只用异步 API；OTP secret 先 AES-256-GCM 密封再写盘，主密钥缺失时显式报错、绝不静默重生成。
+- **凭据落盘模式**：原子写（temp + rename）、文件 0600 / 目录 0700；scrypt 只用异步 API；OTP secret 与（开启持久化时的）会话表先 AES-256-GCM 密封再写盘，主密钥缺失时显式报错、绝不静默重生成。会话持久化默认关闭；关闭语义是「磁盘上不得留票据」——启动、面板关闭与吊销失败都会尝试删除，重试不得短路成成功。
 - **CLI 脚本输出中英双语**（reset/uninstall 及首次部署控制台提示），保持既有格式风格。
 
 ## 文档与发布

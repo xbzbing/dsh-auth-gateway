@@ -991,3 +991,56 @@ test('OTP pages honour the configured otpDigits', () => {
   assert.ok(loginPageHtml({ mode: 'auth', otpEnabled: true }).includes('pattern="[0-9]{6}"'))
   assert.ok(otpVerifyPage().includes('pattern="[0-9]{6}"'))
 })
+
+test('an onboarding session cannot disable OTP', async () => {
+  await startGateway({})
+  const events = []
+  gateway.onAuthEvent = (payload) => events.push(payload)
+
+  await setPassword('InitialPass9', { initial: true })
+  const login = await request('/login/auth', { method: 'POST', body: { password: 'InitialPass9' } })
+  const setCookie = login.headers['set-cookie']
+  const cookie = (Array.isArray(setCookie) ? setCookie[0] : setCookie).split(';')[0]
+
+  const res = await request('/otp/disable', { method: 'POST', cookie, body: { otp: '000000' } })
+  assert.equal(res.status, 401)
+  assert.equal(JSON.parse(res.body).error, 'onboarding-required')
+  assert.equal(events.filter((e) => e.kind === 'otp-disabled').length, 0, 'no state change is recorded')
+  assert.ok(getOTPStatus().enabled === false)
+  await stopGateway()
+})
+
+test('a failed temp cleanup does not undo a successful OTP disable', async () => {
+  await startGateway({})
+  const cookie = await loginCookie()
+  await enableOTP({ backupCodeCount: 3 })
+  await verifySession(cookie)
+
+  // Crash debris that cannot be removed (a directory blocks rmSync without
+  // recursive). The record itself is still deletable, so the disable stands:
+  // the binding has moved and the caller MUST revoke, not report a 500 and
+  // leave pre-disable tickets alive in memory.
+  mkdirSync(join(home, 'auth-gateway', 'otp.json.tmp'))
+  const code = generateTOTP(getOTPSecret(), { timestamp: Date.now() + 30000 })
+  const res = await request('/otp/disable', { method: 'POST', cookie, body: { otp: code } })
+  assert.equal(res.status, 200)
+  assert.equal(hasOTP(), false, 'the OTP record is gone')
+  assert.equal(JSON.parse(res.body).sessionRevoked, true, 'and the sessions were revoked')
+  await stopGateway()
+})
+
+test('disabling OTP when it is already off is a no-op, not an audited change', async () => {
+  await startGateway({})
+  const events = []
+  gateway.onAuthEvent = (payload) => events.push(payload)
+  const cookie = await loginCookie()
+
+  const res = await request('/otp/disable', { method: 'POST', cookie })
+  assert.equal(res.status, 200)
+  assert.equal(JSON.parse(res.body).sessionRevoked, false)
+  assert.equal(events.filter((e) => e.kind === 'otp-disabled').length, 0,
+    'no state changed, so no "disabled" audit line may be written')
+  assert.equal((await request('/login-api/settings', { cookie })).status, 200,
+    'the caller keeps its session')
+  await stopGateway()
+})

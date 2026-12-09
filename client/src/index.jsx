@@ -37,14 +37,17 @@ import '@deepseek-ai/dsh-client-ui-slots'
 import { afterCheckAttempt, readVersion, updateNotice } from './update-notice.js'
 import { cookieSecureState, cookieSecureEffective } from './cookie-secure.js'
 import { NS, en, zh } from './locales.js'
-import { CARD_TITLE, DESC, T } from './styles.js'
-import { StatusBanner } from './ui.jsx'
+import { CARD_TITLE, DESC, T, TYPE } from './styles.js'
+import { Button, StatusBanner } from './ui.jsx'
 import { OtpCard } from './otp-card.jsx'
 import { PasswordCard } from './password-card.jsx'
 import { SessionCard } from './session-card.jsx'
 import { CookieSecureCard } from './cookie-secure-card.jsx'
+import { SessionPersistenceCard } from './session-persistence-card.jsx'
+import { SessionPersistenceDialog } from './session-persistence-dialog.jsx'
 import { AboutCard } from './about-card.jsx'
 import { OtpSetupDialog } from './otp-setup-dialog.jsx'
+import { SectionIcon } from './section-icon.jsx'
 
 /** Server error codes the cookie-Secure save may answer, mapped to message keys. */
 const COOKIE_SECURE_FAILURE_CODES = {
@@ -52,6 +55,17 @@ const COOKIE_SECURE_FAILURE_CODES = {
   'force-secure-requires-tls': 'force-secure-requires-tls',
   'storage-unavailable': 'storage-unavailable',
   'storage-failed': 'storage-failed',
+}
+
+/** Server error codes the session-persistence toggle may answer, mapped to message keys. */
+const PERSIST_FAILURE_CODES = {
+  'bad-payload': 'bad-payload',
+  'invalid-password': 'invalid-password',
+  'rate-limited': 'rate-limited',
+  'too-many-attempts': 'too-many-attempts',
+  'storage-unavailable': 'storage-unavailable',
+  'storage-failed': 'storage-failed',
+  'onboarding-required': 'onboarding',
 }
 
 /**
@@ -90,6 +104,22 @@ function UserSettingsPanel({ api, t }) {
   // cookie can overwrite a stored Secure one. Older gateways do not report
   // it; the browser's protocol is then the best available proxy.
   const [requestSecure, setRequestSecure] = useState(false)
+  // Session persistence: the effective decision, where it comes from, and the
+  // password confirmation the switch opens. The switch NEVER applies on its
+  // own — a flip only opens the confirmation (or closes it again).
+  const [persistEnabled, setPersistEnabled] = useState(false)
+  const [persistSource, setPersistSource] = useState('deployment')
+  // The state the operator asked for (true/false) while the confirmation
+  // dialog is open, or null when it is closed. Never derived at submit time:
+  // the dialog must apply what it promised even if the panel reloads.
+  const [persistTarget, setPersistTarget] = useState(null)
+  const [persistPassword, setPersistPassword] = useState('')
+  const [persistSaving, setPersistSaving] = useState(false)
+  const [persistHint, setPersistHint] = useState(null)
+  // Set when a sign-out could not be made durable: the cookie is already gone
+  // server-side, so the panel's data is dead and a second click cannot retry
+  // the revocation. Render a terminal notice instead of a "signed in" card.
+  const [signOutFailed, setSignOutFailed] = useState(false)
   /** Normalize a policy value from the gateway ('auto' | true | false) —
    * lookalikes fall back to 'auto', mirroring the gateway's own rule. */
   const normalizeMode = (v) => (v === true || v === false ? v : 'auto')
@@ -250,6 +280,13 @@ function UserSettingsPanel({ api, t }) {
         // gateways, in which case the browser's protocol is the best proxy.
         setRequestSecure(data.requestSecure === undefined ? isHttps : data.requestSecure === true)
         setCookieSecureDraft(null)
+        // Session persistence: absent on older gateways → off, from the
+        // deployment config (which is also its default).
+        setPersistEnabled(cfg.sessionPersistence === true)
+        setPersistSource(cfg.sessionPersistenceSource === 'panel' ? 'panel' : 'deployment')
+        setPersistTarget(null)
+        setPersistPassword('')
+        setPersistHint(null)
       } else {
         // A non-ok answer (401: the session died while the panel was open;
         // 5xx: plugin/record state broken) must NOT render the default
@@ -265,6 +302,60 @@ function UserSettingsPanel({ api, t }) {
     } catch (err) {
       setStatus({ type: 'error', message: t('error.loadSettings', { message: err.message }) })
     } finally { setLoading(false) }
+  }
+
+  /**
+   * Flip the switch: open the confirmation dialog for the TARGET state.
+   * Flipping back to the current state changes nothing — the dialog is the
+   * only path that applies a change, and it always asks for the password.
+   */
+  function togglePersistence(target) {
+    if (persistSaving) return
+    setPersistHint(null)
+    setPersistPassword('')
+    setPersistTarget(target === persistEnabled ? null : target)
+  }
+
+  /** Close the dialog without applying anything. */
+  function cancelPersistence() {
+    if (persistSaving) return
+    setPersistTarget(null)
+    setPersistPassword('')
+    setPersistHint(null)
+  }
+
+  /** POST the decision with the current password, then adopt the server's answer. */
+  async function confirmPersistence() {
+    // An in-flight save must not be started twice: a repeated Enter/click
+    // would POST twice, rewrite the record and spend the wrong-password budget.
+    if (persistSaving || persistTarget === null || persistPassword.length === 0) return
+    setPersistSaving(true)
+    setPersistHint(null)
+    try {
+      const data = await api.setSessionPersistence(persistTarget, persistPassword)
+      if (data?.ok === true) {
+        setPersistEnabled(data.sessionPersistence === true)
+        setPersistSource(data.sessionPersistenceSource === 'panel' ? 'panel' : 'deployment')
+        setPersistTarget(null)
+        setPersistPassword('')
+        // `durable: false` is a degraded success (disk problem). Its meaning
+        // depends on the direction: a failed ENABLE means the table is not on
+        // disk yet, a failed DISABLE means tickets may still be on disk.
+        const on = data.sessionPersistence === true
+        const degraded = data.durable === false
+        const key = degraded
+          ? (on ? 'persist.saved.degraded.on' : 'persist.saved.degraded.off')
+          : (on ? 'persist.saved.on' : 'persist.saved.off')
+        setPersistHint({ tone: degraded ? 'warn' : 'success', text: t(key) })
+      } else {
+        const code = PERSIST_FAILURE_CODES[data?.error] ?? 'network'
+        setPersistHint({ tone: 'warn', text: t(`persist.failed.${code}`) })
+      }
+    } catch {
+      setPersistHint({ tone: 'warn', text: t('persist.failed.network') })
+    } finally {
+      setPersistSaving(false)
+    }
   }
 
   async function enableOTP() {
@@ -288,6 +379,7 @@ function UserSettingsPanel({ api, t }) {
   }
 
   async function disableOTP() {
+    if (disablingOtp) return
     setStatus(null)
     const code = disableOtpCode.trim()
     if (!code) { setStatus({ type: 'error', message: t('error.otpCodeMissing') }); return }
@@ -297,14 +389,26 @@ function UserSettingsPanel({ api, t }) {
     try {
       const data = await api.disableOtp(body)
       if (data.ok) {
-        setStatus({ type: 'success', message: t('status.otpDisabled') })
         setOtpEnabled(false)
         setShowDisableOtp(false)
         setDisableOtpCode('')
+        // Disabling 2FA revokes EVERY session, including this one: a ticket
+        // issued under a stronger policy must not survive a weaker one. The
+        // cookie is already cleared server-side, so say what happened and go
+        // back to the login page instead of leaving a panel whose every call
+        // now answers 401.
+        if (data.sessionRevoked === true) {
+          setStatus({ type: 'success', message: t('status.otpDisabledSignIn') })
+          setTimeout(() => { location.href = BASE + '/login' }, 1500)
+          return
+        }
+        setStatus({ type: 'success', message: t('status.otpDisabled') })
       } else {
         const message = data.error === 'invalid-otp'
           ? t('error.disableOtpInvalid')
-          : t('error.disableOtp', { message: data.error || t('error.unknown') })
+          : data.error === 'otp-disable-failed'
+            ? t('error.disableOtpStorage')
+            : t('error.disableOtp', { message: data.error || t('error.unknown') })
         setStatus({ type: 'error', message })
       }
     } catch (err) { setStatus({ type: 'error', message: t('error.disableOtp', { message: err.message }) }) }
@@ -363,12 +467,42 @@ function UserSettingsPanel({ api, t }) {
   }
 
   async function logout() {
-    try { await api.logout(); location.href = BASE + '/login' }
-    catch (err) { setStatus({ type: 'error', message: t('error.logout', { message: err.message }) }) }
+    try {
+      const data = await api.logout()
+      if (data?.ok === true) {
+        location.href = BASE + '/login'
+        return
+      }
+      if (data?.error === 'session-revoke-failed') {
+        // The cookie was cleared server-side, but the on-disk table may still
+        // name this ticket. The panel is already useless (every call answers
+        // 401) and a second click cannot retry the revocation — the handler
+        // sees no live session and answers 200 without touching the file — so
+        // switch to a terminal notice that states exactly what is left.
+        setSignOutFailed(true)
+        return
+      }
+      setStatus({ type: 'error', message: t('error.logout', { message: data?.error || t('error.unknown') }) })
+    } catch (err) { setStatus({ type: 'error', message: t('error.logout', { message: err.message }) }) }
   }
 
   if (loading) {
     return <div style={{ padding: '24px 0', fontSize: '13px', lineHeight: '20px', color: T.textSecondary }}>{t('loading')}</div>
+  }
+
+  // Sign-out could not be made durable: this browser is out (the cookie is
+  // gone), the tickets may not be. Nothing else on the panel can work any
+  // more, so this is the whole view.
+  if (signOutFailed) {
+    return (
+      <div style={{ paddingTop: '4px' }}>
+        <h3 style={{ ...TYPE.heading, margin: '0 0 8px' }}>{t('signout.failed.title')}</h3>
+        <p style={{ ...DESC, margin: '0 0 16px' }}>{t('signout.failed.body')}</p>
+        <Button variant="primary" onClick={() => { location.href = BASE + '/login' }}>
+          {t('signout.failed.action')}
+        </Button>
+      </div>
+    )
   }
 
   // The single notice the About card shows (null when nothing is known).
@@ -383,8 +517,8 @@ function UserSettingsPanel({ api, t }) {
     <>
       <div style={{ paddingTop: '4px' }}>
         <h3 style={{
-          margin: '0 0 4px', fontSize: '16px', lineHeight: '24px', fontWeight: 500,
-          color: T.textPrimary, display: 'flex', alignItems: 'center', gap: '8px',
+          ...TYPE.heading,
+          margin: '0 0 4px', display: 'flex', alignItems: 'center', gap: '8px',
         }}>
           {t('nav')}
           {versionInfo !== null && versionInfo.version !== '' && (
@@ -456,6 +590,18 @@ function UserSettingsPanel({ api, t }) {
           onReset={resetCookieSecure}
         />
 
+        {/* Session persistence: the restart-survival switch. The switch only
+            opens the confirmation dialog; the password-checked POST lives
+            there (POST /login-api/session-persistence). */}
+        <SessionPersistenceCard
+          t={t}
+          enabled={persistEnabled}
+          source={persistSource}
+          saving={persistSaving}
+          hint={persistHint}
+          onToggle={togglePersistence}
+        />
+
         {/* About: running version, repository link, new-version notice */}
         <AboutCard
           t={t}
@@ -468,6 +614,21 @@ function UserSettingsPanel({ api, t }) {
         {/* Status */}
         <StatusBanner status={status} />
       </div>
+
+      {/* Persistence confirmation: opened by the switch, applies the TARGET
+          state only after the current password is confirmed. */}
+      {persistTarget !== null && (
+        <SessionPersistenceDialog
+          t={t}
+          target={persistTarget}
+          password={persistPassword}
+          saving={persistSaving}
+          hint={persistHint}
+          onPasswordChange={setPersistPassword}
+          onConfirm={confirmPersistence}
+          onCancel={cancelPersistence}
+        />
+      )}
 
       {/* QR dialog (dsh dialog pattern: mask + blur, rounded panel, footer actions) */}
       {showQRModal && qrData && (
@@ -572,6 +733,10 @@ function apply(ctx) {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ reset: true }),
     })).json(),
+    setSessionPersistence: async (enabled, password) => (await fetch(BASE + '/login-api/session-persistence', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ enabled, password }),
+    })).json(),
     logout: async () => (await fetch(BASE + '/login/logout', { method: 'POST' })).json(),
   }
   const injected = () => ({ api })
@@ -581,6 +746,13 @@ function apply(ctx) {
     locale: NS,
     inject: injected,
   }, UserSettingsPanel))
+  // The shell picks a settings nav glyph by section id and falls back to the
+  // settings GEAR for ids it does not know. Registering the official
+  // `settings.section.icon` slot with the SAME id replaces that fallback —
+  // the shell keeps owning the button and the label.
+  ctx.slots.inject('settings.section.icon', () => ctx.slots.register({
+    name: 'settings.section.icon', id: 'user-settings', order: 100,
+  }, SectionIcon))
   // Plugin detail page: guide to Settings -> Authentication Settings. The
   // detail page hands registrants only the subject — no shell open handle
   // exists outside the official launcher/onboarding seats — so the section

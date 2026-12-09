@@ -29,7 +29,7 @@ window.__ModuleLoader__.load({
 		  inject: () => inject
 		});
 		module.exports = __toCommonJS(index_exports);
-		var import_react = require("react");
+		var import_react2 = require("react");
 		var import_dsh_client_ui_slots = require("@deepseek-ai/dsh-client-ui-slots");
 
 		// client/src/update-notice.js
@@ -139,6 +139,36 @@ window.__ModuleLoader__.load({
 		  "cookie.edit.failed.network": "\u7F51\u7EDC\u9519\u8BEF\uFF0C\u672A\u4FDD\u5B58",
 		  "cookie.save.warn.force-on-http": "\u5F53\u524D\u5165\u53E3\u975E TLS\uFF1A\u5F3A\u5236\u5F00\u542F\u540E\uFF0C\u7ECF\u6B64\u660E\u6587\u5165\u53E3\u767B\u5F55\u5C06\u7ACB\u5373\u5931\u6548\uFF08\u6D4F\u89C8\u5668\u62D2\u7EDD\u4FDD\u5B58 Secure Cookie\uFF09\u3002\u8BF7\u6539\u7528 HTTPS \u5165\u53E3\u8BBE\u7F6E\uFF0C\u6216\u5148\u4E3A\u7F51\u5173\u524D\u7F6E TLS\uFF08\u53CD\u5411\u4EE3\u7406\u9700\u900F\u4F20 X-Forwarded-Proto: https\uFF09\u3002",
 		  "cookie.save.note.secure-leftover": "\u63D0\u793A\uFF1A\u82E5\u6D4F\u89C8\u5668\u6B64\u524D\u7ECF HTTPS \u8BBF\u95EE\u8FC7\u672C\u7F51\u5173\uFF0C\u4ECD\u4FDD\u7559\u7740\u5E26 Secure \u7684\u65E7\u4F1A\u8BDD Cookie\u2014\u2014\u672C\u660E\u6587\u5165\u53E3\u65E0\u6CD5\u8986\u76D6\u5B83\u3002\u8BF7\u6539\u7528 HTTPS \u5165\u53E3\u91CD\u65B0\u6267\u884C\u6B64\u64CD\u4F5C\uFF0C\u6216\u5728\u6D4F\u89C8\u5668\u4E2D\u6E05\u9664\u672C\u7AD9\u70B9 Cookie\u3002",
+		  "persist.title": "\u4F1A\u8BDD\u6301\u4E45\u5316",
+		  "persist.pill.on": "\u5DF2\u5F00\u542F",
+		  "persist.pill.off": "\u672A\u5F00\u542F",
+		  "persist.desc": "\u5F00\u542F\u540E\u767B\u5F55\u4F1A\u8BDD\u5728 dsh \u91CD\u542F\u540E\u4ECD\u7136\u6709\u6548\uFF0C\u65E0\u9700\u5168\u5458\u91CD\u65B0\u767B\u5F55\uFF08\u63D2\u4EF6\u5347\u7EA7\u3001\u4FEE\u6539\u914D\u7F6E\u3001\u673A\u5668\u91CD\u542F\u90FD\u4E0D\u518D\u8E22\u4EBA\uFF09\u3002\u9ED8\u8BA4\u5173\u95ED\uFF1A\u4F1A\u8BDD\u53EA\u4FDD\u5B58\u5728\u5185\u5B58\u4E2D\u3002",
+		  "persist.risk": "\u5F00\u542F\u540E\uFF0C\u6700\u957F 30 \u5929\u7684\u767B\u5F55\u7968\u636E\u4F1A\u4EE5 AES-256-GCM \u5BC6\u6587\u5199\u5165 $DSH_HOME/auth-gateway/sessions.json\u3002\u5BC6\u94A5\u4E0E\u5BC6\u6587\u540C\u76EE\u5F55\uFF0C\u6574\u76EE\u5F55\u6216\u6574\u673A\u5907\u4EFD\u6CC4\u6F0F\u5373\u7B49\u540C\u6CC4\u6F0F\u7968\u636E\uFF1B\u5982\u9700\u771F\u6B63\u9694\u79BB\uFF0C\u8BF7\u7528\u73AF\u5883\u53D8\u91CF DSH_AUTH_GATEWAY_MASTER_KEY \u6CE8\u5165\u4E3B\u5BC6\u94A5\u3002\u4FEE\u6539\u5BC6\u7801\u6216\u542F\u505C OTP \u4F1A\u4F7F\u5168\u90E8\u7968\u636E\u7ACB\u5373\u5931\u6548\u3002",
+		  "persist.source.panel": "\u6765\u6E90\uFF1A\u9762\u677F\u8BBE\u7F6E\uFF08\u5DF2\u6301\u4E45\u5316\uFF0C\u4F18\u5148\u4E8E\u90E8\u7F72\u914D\u7F6E\uFF09",
+		  "persist.source.deployment": "\u6765\u6E90\uFF1A\u90E8\u7F72\u914D\u7F6E sessionPersistence",
+		  "persist.toggle.label": "\u91CD\u542F\u540E\u4FDD\u7559\u767B\u5F55\u72B6\u6001",
+		  "persist.toggle.hint": "\u5207\u6362\u4F1A\u5148\u5F39\u51FA\u786E\u8BA4\u6846\uFF0C\u5E76\u9700\u8981\u91CD\u65B0\u8F93\u5165\u5F53\u524D\u5BC6\u7801\u3002",
+		  "persist.dialog.onTitle": "\u5F00\u542F\u4F1A\u8BDD\u6301\u4E45\u5316",
+		  "persist.dialog.offTitle": "\u5173\u95ED\u4F1A\u8BDD\u6301\u4E45\u5316",
+		  "persist.dialog.onBody": "\u5F00\u542F\u540E\uFF0C\u6700\u957F 30 \u5929\u7684\u767B\u5F55\u7968\u636E\u4F1A\u4EE5 AES-256-GCM \u5BC6\u6587\u5199\u5165\u78C1\u76D8\uFF08$DSH_HOME/auth-gateway/sessions.json\uFF09\u3002\u5BC6\u94A5\u4E0E\u5BC6\u6587\u540C\u76EE\u5F55\uFF0C\u6574\u76EE\u5F55\u6216\u6574\u673A\u5907\u4EFD\u6CC4\u6F0F\u76F8\u5F53\u4E8E\u6CC4\u6F0F\u7968\u636E\uFF1B\u9700\u8981\u771F\u6B63\u9694\u79BB\u8BF7\u7528\u73AF\u5883\u53D8\u91CF DSH_AUTH_GATEWAY_MASTER_KEY \u6CE8\u5165\u4E3B\u5BC6\u94A5\u3002\u4FEE\u6539\u5BC6\u7801\u6216\u542F\u505C OTP \u4ECD\u4F1A\u8BA9\u5168\u90E8\u7968\u636E\u5931\u6548\u3002",
+		  "persist.dialog.offBody": "\u5173\u95ED\u540E\u4F1A\u7ACB\u5373\u5220\u9664\u78C1\u76D8\u4E0A\u7684\u4F1A\u8BDD\u6587\u4EF6\uFF1B\u6B64\u540E\u91CD\u542F dsh \u9700\u8981\u91CD\u65B0\u767B\u5F55\uFF08OTP \u5DF2\u542F\u7528\u65F6\u9700\u91CD\u65B0\u5B8C\u6210 2FA\uFF09\u3002",
+		  "persist.dialog.confirmOn": "\u786E\u8BA4\u5F00\u542F",
+		  "persist.dialog.confirmOff": "\u786E\u8BA4\u5173\u95ED",
+		  "persist.confirm.label": "\u8F93\u5165\u5F53\u524D\u767B\u5F55\u5BC6\u7801\u4EE5\u786E\u8BA4\u6B64\u53D8\u66F4",
+		  "persist.confirm.placeholder": "\u5F53\u524D\u5BC6\u7801",
+		  "persist.confirm.saving": "\u6B63\u5728\u4FDD\u5B58...",
+		  "persist.saved.on": "\u5DF2\u5F00\u542F\uFF1A\u5F53\u524D\u4F1A\u8BDD\u5DF2\u5199\u5165\u78C1\u76D8\uFF0Cdsh \u91CD\u542F\u540E\u4ECD\u7136\u6709\u6548",
+		  "persist.saved.off": "\u5DF2\u5173\u95ED\uFF1A\u78C1\u76D8\u4E0A\u7684\u4F1A\u8BDD\u6587\u4EF6\u5DF2\u5220\u9664\uFF0C\u91CD\u542F\u540E\u9700\u91CD\u65B0\u767B\u5F55",
+		  "persist.saved.degraded.on": "\u8BBE\u7F6E\u5DF2\u4FDD\u5B58\uFF0C\u4F46\u4F1A\u8BDD\u6587\u4EF6\u5C1A\u672A\u5199\u5165\uFF08\u78C1\u76D8\u9519\u8BEF\uFF09\u2014\u2014\u4F1A\u8BDD\u4ECD\u7136\u6709\u6548\uFF0C\u4F46\u91CD\u542F\u540E\u53EF\u80FD\u4ECD\u9700\u91CD\u65B0\u767B\u5F55\uFF1B\u4FEE\u590D\u78C1\u76D8\u540E\u53EF\u518D\u6B21\u5F00\u542F\u4EE5\u91CD\u8BD5",
+		  "persist.saved.degraded.off": "\u8BBE\u7F6E\u5DF2\u4FDD\u5B58\uFF0C\u4F46\u4F1A\u8BDD\u6587\u4EF6\u672A\u80FD\u5220\u9664\uFF08\u78C1\u76D8\u9519\u8BEF\uFF09\u2014\u2014\u7968\u636E\u53EF\u80FD\u4ECD\u5728\u78C1\u76D8\u4E0A\uFF1B\u4FEE\u590D\u78C1\u76D8\u540E\u8BF7\u518D\u6B21\u5173\u95ED\u4EE5\u91CD\u8BD5",
+		  "persist.failed.bad-payload": "\u8BF7\u6C42\u53C2\u6570\u65E0\u6548",
+		  "persist.failed.invalid-password": "\u5F53\u524D\u5BC6\u7801\u4E0D\u6B63\u786E",
+		  "persist.failed.rate-limited": "\u64CD\u4F5C\u8FC7\u4E8E\u9891\u7E41\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5",
+		  "persist.failed.too-many-attempts": "\u5BC6\u7801\u9519\u8BEF\u6B21\u6570\u8FC7\u591A\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5",
+		  "persist.failed.storage-unavailable": "\u5F53\u524D\u90E8\u7F72\u4E0D\u652F\u6301\u9762\u677F\u4FEE\u6539\uFF08\u51ED\u636E\u8BB0\u5F55\u670D\u52A1\u4E0D\u53EF\u7528\uFF09",
+		  "persist.failed.storage-failed": "\u4FDD\u5B58\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5",
+		  "persist.failed.network": "\u7F51\u7EDC\u9519\u8BEF\uFF0C\u672A\u4FDD\u5B58",
+		  "persist.failed.onboarding": "\u8BF7\u5148\u5B8C\u6210\u5F15\u5BFC\u6D41\u7A0B\uFF08\u8BBE\u7F6E\u65B0\u5BC6\u7801\uFF09\u540E\u518D\u4FEE\u6539\u6B64\u8BBE\u7F6E",
 		  "about.title": "\u5173\u4E8E",
 		  "about.version": "\u5F53\u524D\u7248\u672C",
 		  "about.unknown": "\u672A\u77E5",
@@ -163,15 +193,20 @@ window.__ModuleLoader__.load({
 		  "dialog.doneBtn": "\u5B8C\u6210\u5E76\u91CD\u65B0\u767B\u5F55",
 		  "status.otpEnabled": "OTP \u5DF2\u542F\u7528",
 		  "status.otpDisabled": "OTP \u5DF2\u7981\u7528",
+		  "status.otpDisabledSignIn": "OTP \u5DF2\u7981\u7528\uFF0C\u6240\u6709\u4F1A\u8BDD\u5DF2\u4E0B\u7EBF\uFF0C\u8BF7\u91CD\u65B0\u767B\u5F55",
 		  "status.passwordChanged": "\u5BC6\u7801\u4FEE\u6539\u6210\u529F\uFF0C\u8BF7\u91CD\u65B0\u767B\u5F55",
 		  "error.loadSettings": "\u52A0\u8F7D\u5931\u8D25: {message}",
 		  "error.sessionExpired": "\u767B\u5F55\u72B6\u6001\u5DF2\u5931\u6548\uFF0C\u8BF7\u91CD\u65B0\u767B\u5F55",
 		  "error.enableOtp": "\u542F\u7528\u5931\u8D25: {message}",
 		  "error.disableOtp": "\u7981\u7528\u5931\u8D25: {message}",
 		  "error.disableOtpInvalid": "\u9A8C\u8BC1\u7801\u9519\u8BEF\u6216\u5DF2\u8FC7\u671F\uFF0C\u8BF7\u4F7F\u7528\u8BA4\u8BC1\u5668\u4E2D\u7684\u6700\u65B0\u9A8C\u8BC1\u7801\u91CD\u8BD5\u3002",
+		  "error.disableOtpStorage": "\u7981\u7528\u5931\u8D25\uFF1A\u65E0\u6CD5\u5220\u9664 OTP \u8BB0\u5F55\uFF08\u78C1\u76D8\u9519\u8BEF\uFF09\uFF0COTP \u4ECD\u5904\u4E8E\u542F\u7528\u72B6\u6001",
 		  "error.verifyOtp": "\u9A8C\u8BC1\u5931\u8D25: {message}",
 		  "error.changePassword": "\u4FEE\u6539\u5931\u8D25: {message}",
 		  "error.logout": "\u9000\u51FA\u5931\u8D25: {message}",
+		  "signout.failed.title": "\u672C\u6D4F\u89C8\u5668\u5DF2\u9000\u51FA\uFF0C\u4F46\u78C1\u76D8\u540A\u9500\u672A\u5B8C\u6210",
+		  "signout.failed.body": "\u670D\u52A1\u5668\u5DF2\u6E05\u9664\u672C\u6D4F\u89C8\u5668\u7684\u4F1A\u8BDD Cookie\uFF0C\u4F46\u4F1A\u8BDD\u6587\u4EF6\u672A\u80FD\u66F4\u65B0\u2014\u2014\u91CD\u542F\u540E\u8BE5\u7968\u636E\u53EF\u80FD\u6062\u590D\u3002\u8BF7\u5230\u767B\u5F55\u9875\u91CD\u65B0\u767B\u5F55\uFF1B\u82E5\u95EE\u9898\u6301\u7EED\uFF0C\u5220\u9664 $DSH_HOME/auth-gateway/sessions.json \u540E\u91CD\u8BD5\u3002",
+		  "signout.failed.action": "\u524D\u5F80\u767B\u5F55\u9875",
 		  "error.otpCodeMissing": "\u8BF7\u8F93\u5165\u5F53\u524D\u9A8C\u8BC1\u7801\u6216\u5907\u4EFD\u4EE3\u7801",
 		  "error.otpCodeLength": "\u8BF7\u8F93\u5165 {digits} \u4F4D\u9A8C\u8BC1\u7801",
 		  "error.passwordMismatch": "\u4E24\u6B21\u8F93\u5165\u7684\u5BC6\u7801\u4E0D\u4E00\u81F4",
@@ -237,6 +272,36 @@ window.__ModuleLoader__.load({
 		  "cookie.edit.failed.network": "Network error \u2014 not saved",
 		  "cookie.save.warn.force-on-http": "This entry is not TLS: forcing Secure on breaks logins over this plaintext entry (browsers refuse to store Secure cookies). Use an HTTPS entry instead, or front the gateway with TLS (a reverse proxy must forward X-Forwarded-Proto: https).",
 		  "cookie.save.note.secure-leftover": "Note: if this browser previously reached the gateway over HTTPS, a Secure session cookie may still be stored \u2014 a plaintext entry cannot overwrite it. Repeat this change from an HTTPS entry, or clear this site's cookies in the browser.",
+		  "persist.title": "Session persistence",
+		  "persist.pill.on": "On",
+		  "persist.pill.off": "Off",
+		  "persist.desc": "When on, signed-in sessions survive a dsh restart, so nobody is signed out by a plugin upgrade, a config change or a machine reboot. Off by default: sessions live in memory only.",
+		  "persist.risk": "Turning this on writes login tickets valid for up to 30 days to $DSH_HOME/auth-gateway/sessions.json, sealed with AES-256-GCM. The key sits in the same directory, so a whole-directory or whole-machine backup leak is a ticket leak; for real isolation inject the master key through DSH_AUTH_GATEWAY_MASTER_KEY. Changing the password or enabling/disabling OTP invalidates every ticket at once.",
+		  "persist.source.panel": "Source: panel setting (persisted, takes precedence over the deployment config)",
+		  "persist.source.deployment": "Source: deployment config sessionPersistence",
+		  "persist.toggle.label": "Keep sessions across a dsh restart",
+		  "persist.toggle.hint": "The switch opens a confirmation dialog and asks for your current password.",
+		  "persist.dialog.onTitle": "Turn on session persistence",
+		  "persist.dialog.offTitle": "Turn off session persistence",
+		  "persist.dialog.onBody": "When on, login tickets valid for up to 30 days are written to disk, sealed with AES-256-GCM ($DSH_HOME/auth-gateway/sessions.json). The key sits next to the ciphertext, so a whole-directory or whole-machine backup leak is a ticket leak; for real isolation inject the master key through DSH_AUTH_GATEWAY_MASTER_KEY. Changing the password or enabling/disabling OTP still invalidates every ticket.",
+		  "persist.dialog.offBody": "When off, the session file is deleted immediately; a dsh restart then requires signing in again (with 2FA redone when OTP is enabled).",
+		  "persist.dialog.confirmOn": "Turn on",
+		  "persist.dialog.confirmOff": "Turn off",
+		  "persist.confirm.label": "Enter the current login password to confirm this change",
+		  "persist.confirm.placeholder": "Current password",
+		  "persist.confirm.saving": "Saving...",
+		  "persist.saved.on": "Enabled \u2014 the live sessions were written to disk and survive a dsh restart",
+		  "persist.saved.off": "Disabled \u2014 the session file was deleted; a restart signs everyone out",
+		  "persist.saved.degraded.on": "Saved, but the session file was not written (disk error) \u2014 the live sessions stay valid, but a restart may still sign you out; turn it on again to retry once the disk is fixed",
+		  "persist.saved.degraded.off": "Saved, but the session file could not be deleted (disk error) \u2014 tickets may still be on disk; turn it off again to retry once the disk is fixed",
+		  "persist.failed.bad-payload": "Invalid request payload",
+		  "persist.failed.invalid-password": "The current password is incorrect",
+		  "persist.failed.rate-limited": "Too many attempts \u2014 try again later",
+		  "persist.failed.too-many-attempts": "Too many wrong passwords \u2014 try again later",
+		  "persist.failed.storage-unavailable": "This deployment cannot store panel changes (credential-record service unavailable)",
+		  "persist.failed.storage-failed": "Save failed \u2014 retry later",
+		  "persist.failed.network": "Network error \u2014 not saved",
+		  "persist.failed.onboarding": "Finish onboarding (set your own password) before changing this setting",
 		  "about.title": "About",
 		  "about.version": "Current version",
 		  "about.unknown": "unknown",
@@ -261,15 +326,20 @@ window.__ModuleLoader__.load({
 		  "dialog.doneBtn": "Done \u2014 sign in again",
 		  "status.otpEnabled": "OTP enabled",
 		  "status.otpDisabled": "OTP disabled",
+		  "status.otpDisabledSignIn": "OTP disabled \u2014 all sessions were signed out, please sign in again",
 		  "status.passwordChanged": "Password updated \u2014 please sign in again",
 		  "error.loadSettings": "Failed to load: {message}",
 		  "error.sessionExpired": "Your session has expired \u2014 sign in again",
 		  "error.enableOtp": "Failed to enable: {message}",
 		  "error.disableOtp": "Failed to disable: {message}",
 		  "error.disableOtpInvalid": "Invalid or expired code \u2014 use the latest code from your authenticator and try again.",
+		  "error.disableOtpStorage": "Failed to disable: the OTP record could not be removed (disk error); OTP is still enabled",
 		  "error.verifyOtp": "Verification failed: {message}",
 		  "error.changePassword": "Failed to update: {message}",
 		  "error.logout": "Failed to sign out: {message}",
+		  "signout.failed.title": "This browser is signed out, but revocation was not completed on disk",
+		  "signout.failed.body": "The server cleared this browser session cookie, but the session file could not be updated \u2014 the ticket may come back after a restart. Sign in again from the login page; if this persists, delete $DSH_HOME/auth-gateway/sessions.json and retry.",
+		  "signout.failed.action": "Go to the login page",
 		  "error.otpCodeMissing": "Enter the current code or a backup code",
 		  "error.otpCodeLength": "Enter the {digits}-digit code",
 		  "error.passwordMismatch": "Passwords do not match",
@@ -307,25 +377,26 @@ window.__ModuleLoader__.load({
 		  maskBlur: "var(--dsw-mask-blur)",
 		  fontCode: "var(--ds-font-family-code)"
 		};
+		var TYPE = {
+		  /** Card titles. */
+		  title: { fontSize: "14px", lineHeight: "22px", fontWeight: 500, color: T.textPrimary },
+		  /** Body copy inside a card. */
+		  body: { fontSize: "13px", lineHeight: "20px", color: T.textSecondary },
+		  /** Secondary state lines, hints, footnotes. */
+		  caption: { fontSize: "12px", lineHeight: "18px", color: T.textTertiary },
+		  /** Section heading above the cards. */
+		  heading: { fontSize: "16px", lineHeight: "24px", fontWeight: 500, color: T.textPrimary }
+		};
+		var STACK_GAP = "12px";
 		var CARD = {
 		  background: T.bg1,
 		  border: `1px solid ${T.border}`,
 		  borderRadius: "12px",
 		  padding: "16px",
-		  marginBottom: "12px"
+		  marginBottom: STACK_GAP
 		};
-		var CARD_TITLE = {
-		  fontSize: "14px",
-		  lineHeight: "22px",
-		  fontWeight: 500,
-		  color: T.textPrimary
-		};
-		var DESC = {
-		  margin: "0 0 12px",
-		  fontSize: "13px",
-		  lineHeight: "20px",
-		  color: T.textSecondary
-		};
+		var CARD_TITLE = TYPE.title;
+		var DESC = { ...TYPE.body, margin: "0 0 12px" };
 		var INPUT = {
 		  height: "32px",
 		  padding: "0 12px",
@@ -386,9 +457,85 @@ window.__ModuleLoader__.load({
 		  marginBottom: "6px"
 		};
 		var BLOCK_16 = { margin: "16px 0" };
+		var DIVIDER = { height: "1px", background: T.border, margin: "12px 0" };
+		var CALLOUT = {
+		  display: "flex",
+		  gap: "8px",
+		  alignItems: "flex-start",
+		  padding: "10px 12px",
+		  borderRadius: "10px",
+		  background: T.bg2,
+		  border: `1px solid ${T.border}`
+		};
+		var META_ROW = {
+		  display: "flex",
+		  flexWrap: "wrap",
+		  gap: "4px 8px",
+		  alignItems: "baseline",
+		  ...TYPE.caption
+		};
+		var TOGGLE_ROW = {
+		  display: "flex",
+		  alignItems: "center",
+		  justifyContent: "space-between",
+		  gap: "12px",
+		  padding: "2px 0"
+		};
 
 		// client/src/ui.jsx
 		var import_jsx_runtime = require("react/jsx-runtime");
+		function Icon({ name, size = 16, color = "currentColor", style }) {
+		  const paths = {
+		    // Padlock: the login gate itself. Proportions matter more than the box: a
+		    // body wider than ~1.4:1 with a short, narrow shackle reads as a suitcase,
+		    // not a lock (the first pass here was 11.4 x 7 with the shackle arc sitting
+		    // straight on the lid, and it read as exactly that). Body 9.2 x 7.5
+		    // (1.23:1), corner radius 21% of the height, shackle 58% of the body width
+		    // with legs long enough (legs + radius = 5.2) that the U is legible at 16px.
+		    lock: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+		      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", { x: "3.4", y: "6.85", width: "9.2", height: "7.5", rx: "1.55" }),
+		      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M5.35 6.85V4.3a2.65 2.65 0 0 1 5.3 0v2.55" })
+		    ] }),
+		    // Key: the password.
+		    key: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+		      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", { cx: "5.6", cy: "10.4", r: "2.4" }),
+		      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M7.3 8.7l5.4-5.4M10.6 5.4l1.7 1.7M12.7 3.3l1.7 1.7" })
+		    ] }),
+		    // Shield: transport/cookie protection.
+		    shield: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M8 2.2l5.7 2.1v4.2c0 3.3-2.3 6-5.7 7.3-3.4-1.3-5.7-4-5.7-7.3V4.3z" }),
+		    // Two overlapping rounded squares: the live session.
+		    session: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+		      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", { x: "2.2", y: "2.2", width: "7.8", height: "7.8", rx: "1.7" }),
+		      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", { x: "6", y: "6", width: "7.8", height: "7.8", rx: "1.7" })
+		    ] }),
+		    // Circled i: about / neutral note.
+		    info: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+		      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", { cx: "8", cy: "8", r: "6.2" }),
+		      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M8 7.2v4.2M8 5.1v.3" })
+		    ] }),
+		    // Triangle: a consequence the operator must read before acting.
+		    alert: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+		      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M8 2.6l6.2 10.9H1.8z" }),
+		      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M8 6.9v4M8 12.6v.3" })
+		    ] })
+		  };
+		  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+		    "svg",
+		    {
+		      width: size,
+		      height: size,
+		      viewBox: "0 0 16 16",
+		      fill: "none",
+		      "aria-hidden": "true",
+		      stroke: color,
+		      strokeWidth: "1.3",
+		      strokeLinecap: "round",
+		      strokeLinejoin: "round",
+		      style: { flexShrink: 0, display: "block", ...style },
+		      children: paths[name] ?? paths.info
+		    }
+		  );
+		}
 		function Button({ variant = "primary", disabled, onClick, children, full, style }) {
 		  const kinds = {
 		    primary: { background: T.primaryFill, color: T.primaryForeground, hover: T.primaryHover },
@@ -432,6 +579,52 @@ window.__ModuleLoader__.load({
 		        ...style
 		      },
 		      children
+		    }
+		  );
+		}
+		function Switch({ checked, disabled, onChange, label }) {
+		  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+		    "button",
+		    {
+		      type: "button",
+		      role: "switch",
+		      "aria-checked": checked,
+		      "aria-label": label,
+		      disabled,
+		      onClick: () => {
+		        if (!disabled) onChange(!checked);
+		      },
+		      style: {
+		        position: "relative",
+		        width: "36px",
+		        height: "20px",
+		        padding: 0,
+		        flexShrink: 0,
+		        borderRadius: "10px",
+		        border: "none",
+		        cursor: disabled ? "not-allowed" : "pointer",
+		        background: checked ? T.brand : T.border,
+		        opacity: disabled ? 0.5 : 1,
+		        transition: "background .15s ease",
+		        fontFamily: "inherit"
+		      },
+		      children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+		        "span",
+		        {
+		          "aria-hidden": "true",
+		          style: {
+		            position: "absolute",
+		            top: "2px",
+		            left: checked ? "18px" : "2px",
+		            width: "16px",
+		            height: "16px",
+		            borderRadius: "8px",
+		            background: "#fff",
+		            boxShadow: "0 1px 2px rgba(0,0,0,.25)",
+		            transition: "left .15s ease"
+		          }
+		        }
+		      )
 		    }
 		  );
 		}
@@ -488,10 +681,8 @@ window.__ModuleLoader__.load({
 		}) {
 		  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { style: CARD, children: [
 		    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { style: CARD_HEAD, children: [
-		      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { style: CARD_TITLE, children: [
-		        "\u{1F510} ",
-		        t("otp.title")
-		      ] }),
+		      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Icon, { name: "lock", size: 16, color: T.textSecondary }),
+		      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { style: CARD_TITLE, children: t("otp.title") }),
 		      enabled ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Pill, { tone: "success", children: t("otp.enabled") }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Pill, { children: t("otp.disabled") })
 		    ] }),
 		    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { style: DESC, children: t("otp.desc") }),
@@ -506,9 +697,10 @@ window.__ModuleLoader__.load({
 		          onChange: (e) => onCodeChange(e.target.value),
 		          style: INPUT,
 		          autoFocus: true,
+		          disabled: disabling,
 		          ...focusProps,
 		          onKeyDown: (e) => {
-		            if (e.key === "Enter") onDisable();
+		            if (e.key === "Enter" && !disabling && code.trim()) onDisable();
 		          }
 		        }
 		      ),
@@ -537,10 +729,10 @@ window.__ModuleLoader__.load({
 		  onSubmit
 		}) {
 		  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { style: SIDE_BOX, children: [
-		    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { style: CARD_HEAD_TIGHT, children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { style: CARD_TITLE, children: [
-		      "\u{1F511} ",
-		      t("password.title")
-		    ] }) }),
+		    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { style: CARD_HEAD_TIGHT, children: [
+		      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Icon, { name: "key", size: 16, color: T.textSecondary }),
+		      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { style: CARD_TITLE, children: t("password.title") })
+		    ] }),
 		    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { style: DESC_TIGHT, children: t("password.desc") }),
 		    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { style: CARD_FOOT, children: !open ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Button, { variant: "primary", onClick: onOpen, children: t("password.change") }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { style: INNER_BOX, children: [
 		      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
@@ -592,10 +784,8 @@ window.__ModuleLoader__.load({
 		function SessionCard({ t, onLogout }) {
 		  return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { style: SIDE_BOX, children: [
 		    /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { style: CARD_HEAD_TIGHT, children: [
-		      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { style: CARD_TITLE, children: [
-		        "\u{1F512} ",
-		        t("session.title")
-		      ] }),
+		      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icon, { name: "session", size: 16, color: T.textSecondary }),
+		      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { style: CARD_TITLE, children: t("session.title") }),
 		      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Pill, { children: t("session.loggedIn") })
 		    ] }),
 		    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { style: DESC_TIGHT, children: t("session.desc") }),
@@ -624,10 +814,8 @@ window.__ModuleLoader__.load({
 		}) {
 		  return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { style: CARD, children: [
 		    /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { style: CARD_HEAD, children: [
-		      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("span", { style: CARD_TITLE, children: [
-		        "\u{1F6E1}\uFE0F ",
-		        t("cookie.title")
-		      ] }),
+		      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Icon, { name: "shield", size: 16, color: T.textSecondary }),
+		      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { style: CARD_TITLE, children: t("cookie.title") }),
 		      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Pill, { tone: secureEffective ? "success" : secureState === "auto-http" ? "neutral" : "warn", children: secureEffective ? t("cookie.pill.effective") : secureState === "off" ? t("cookie.pill.off") : t("cookie.pill.ineffective") })
 		    ] }),
 		    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { style: DESC, children: t("cookie.desc") }),
@@ -725,25 +913,222 @@ window.__ModuleLoader__.load({
 		  ] });
 		}
 
-		// client/src/about-card.jsx
+		// client/src/session-persistence-card.jsx
 		var import_jsx_runtime6 = require("react/jsx-runtime");
-		function AboutCard({ t, versionInfo, notice, checkingUpdate, onCheck }) {
+		function SessionPersistenceCard({ t, enabled, source, saving, hint, onToggle }) {
 		  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { style: CARD, children: [
-		    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { style: CARD_HEAD, children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { style: CARD_TITLE, children: [
-		      "\u2139\uFE0F ",
-		      t("about.title")
-		    ] }) }),
-		    versionInfo === null ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { style: DESC_FLUSH, children: t("about.checking") }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
-		      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { style: { display: "flex", flexWrap: "wrap", gap: "6px 20px", fontSize: "13px", lineHeight: "20px" }, children: [
-		        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { style: { color: T.textSecondary }, children: [
+		    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { style: CARD_HEAD, children: [
+		      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Icon, { name: "session", size: 16, color: T.textSecondary }),
+		      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { style: CARD_TITLE, children: t("persist.title") }),
+		      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Pill, { tone: enabled ? "success" : "neutral", children: enabled ? t("persist.pill.on") : t("persist.pill.off") })
+		    ] }),
+		    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { style: DESC, children: t("persist.desc") }),
+		    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { style: CALLOUT, children: [
+		      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Icon, { name: "alert", size: 16, color: T.danger, style: { marginTop: "2px" } }),
+		      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { style: { ...DESC_FLUSH, color: T.textSecondary }, children: t("persist.risk") })
+		    ] }),
+		    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { style: { ...META_ROW, marginTop: "10px" }, children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: source === "panel" ? t("persist.source.panel") : t("persist.source.deployment") }) }),
+		    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { style: DIVIDER }),
+		    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { style: TOGGLE_ROW, children: [
+		      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { style: { fontSize: "13px", lineHeight: "20px", color: T.textPrimary }, children: t("persist.toggle.label") }),
+		      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+		        Switch,
+		        {
+		          checked: enabled,
+		          disabled: saving,
+		          onChange: onToggle,
+		          label: t("persist.toggle.label")
+		        }
+		      )
+		    ] }),
+		    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { style: { ...DESC_FLUSH, marginTop: "8px", color: T.textTertiary, fontSize: "12px", lineHeight: "18px" }, children: t("persist.toggle.hint") }),
+		    hint !== null && // A live region: a save result (or a refusal) must reach a screen
+		    // reader, not just the eye — the colour alone carries no meaning.
+		    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+		      "p",
+		      {
+		        role: "status",
+		        "aria-live": "polite",
+		        style: {
+		          ...DESC_FLUSH,
+		          marginTop: "10px",
+		          color: hint.tone === "warn" ? T.danger : T.textSecondary
+		        },
+		        children: hint.text
+		      }
+		    )
+		  ] });
+		}
+
+		// client/src/session-persistence-dialog.jsx
+		var import_react = require("react");
+		var import_jsx_runtime7 = require("react/jsx-runtime");
+		function SessionPersistenceDialog({
+		  t,
+		  target,
+		  password,
+		  saving,
+		  hint,
+		  onPasswordChange,
+		  onConfirm,
+		  onCancel
+		}) {
+		  const panelRef = (0, import_react.useRef)(null);
+		  (0, import_react.useEffect)(() => {
+		    const focusables = () => {
+		      const panel = panelRef.current;
+		      if (panel === null) return [];
+		      return [...panel.querySelectorAll('button, input, [href], select, textarea, [tabindex]:not([tabindex="-1"])')].filter((element) => !element.disabled && element.offsetParent !== null);
+		    };
+		    const claim = (event) => {
+		      event.preventDefault();
+		      event.stopImmediatePropagation();
+		    };
+		    const onKey = (event) => {
+		      if (event.key === "Escape") {
+		        claim(event);
+		        if (!saving) onCancel();
+		        return;
+		      }
+		      if (event.key !== "Tab") return;
+		      const panel = panelRef.current;
+		      const items = focusables();
+		      if (panel === null || items.length === 0) return;
+		      const first = items[0];
+		      const last = items[items.length - 1];
+		      const active = document.activeElement;
+		      if (!panel.contains(active)) {
+		        claim(event);
+		        first.focus();
+		        return;
+		      }
+		      if (!event.shiftKey && active === last) {
+		        claim(event);
+		        first.focus();
+		      } else if (event.shiftKey && active === first) {
+		        claim(event);
+		        last.focus();
+		      }
+		    };
+		    document.addEventListener("keydown", onKey, true);
+		    return () => document.removeEventListener("keydown", onKey, true);
+		  }, [onCancel, saving]);
+		  const titleId = "dsh-auth-gateway-persist-dialog-title";
+		  return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
+		    "div",
+		    {
+		      role: "presentation",
+		      style: {
+		        position: "fixed",
+		        inset: 0,
+		        zIndex: 1e3,
+		        display: "flex",
+		        alignItems: "center",
+		        justifyContent: "center",
+		        padding: "24px"
+		      },
+		      onClick: saving ? void 0 : onCancel,
+		      children: [
+		        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { style: { position: "absolute", inset: 0, background: T.mask1, backdropFilter: T.maskBlur } }),
+		        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
+		          "div",
+		          {
+		            ref: panelRef,
+		            role: "dialog",
+		            "aria-modal": "true",
+		            "aria-labelledby": titleId,
+		            style: {
+		              position: "relative",
+		              boxSizing: "border-box",
+		              background: T.bg2,
+		              borderRadius: "24px",
+		              boxShadow: T.shadow3,
+		              border: `1px solid ${T.border}`,
+		              width: "min(420px, 100%)",
+		              maxHeight: "calc(100vh - 48px)",
+		              overflow: "auto"
+		            },
+		            onClick: (event) => event.stopPropagation(),
+		            children: [
+		              /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", padding: "20px 24px 4px" }, children: [
+		                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("h3", { id: titleId, style: { margin: 0, fontSize: "16px", lineHeight: "24px", fontWeight: 500, color: T.textPrimary }, children: target ? t("persist.dialog.onTitle") : t("persist.dialog.offTitle") }),
+		                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+		                  Button,
+		                  {
+		                    variant: "ghost",
+		                    onClick: onCancel,
+		                    disabled: saving,
+		                    style: { height: "28px", width: "28px", padding: 0, borderRadius: "8px" },
+		                    children: "\u2715"
+		                  }
+		                )
+		              ] }),
+		              /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { style: { padding: "0 24px" }, children: [
+		                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { style: { ...DESC, margin: "8px 0 16px" }, children: target ? t("persist.dialog.onBody") : t("persist.dialog.offBody") }),
+		                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("label", { htmlFor: "dsh-auth-gateway-persist-dialog-password", style: FIELD_LABEL, children: t("persist.confirm.label") }),
+		                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+		                  "input",
+		                  {
+		                    id: "dsh-auth-gateway-persist-dialog-password",
+		                    type: "password",
+		                    placeholder: t("persist.confirm.placeholder"),
+		                    value: password,
+		                    onChange: (event) => onPasswordChange(event.target.value),
+		                    style: INPUT,
+		                    autoFocus: true,
+		                    disabled: saving,
+		                    ...focusProps,
+		                    onKeyDown: (event) => {
+		                      if (event.key === "Enter" && !saving && password.length > 0) onConfirm();
+		                    }
+		                  }
+		                ),
+		                hint !== null && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+		                  "p",
+		                  {
+		                    role: "status",
+		                    "aria-live": "polite",
+		                    style: {
+		                      margin: "10px 0 0",
+		                      fontSize: "13px",
+		                      lineHeight: "20px",
+		                      color: hint.tone === "warn" ? T.danger : T.textSecondary
+		                    },
+		                    children: hint.text
+		                  }
+		                )
+		              ] }),
+		              /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { style: { display: "flex", justifyContent: "flex-end", gap: "8px", padding: "0 24px 24px", marginTop: "20px" }, children: [
+		                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Button, { variant: "outline", onClick: onCancel, disabled: saving, children: t("dialog.cancel") }),
+		                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Button, { variant: "primary", onClick: onConfirm, disabled: saving || password.length === 0, children: saving ? t("persist.confirm.saving") : target ? t("persist.dialog.confirmOn") : t("persist.dialog.confirmOff") })
+		              ] })
+		            ]
+		          }
+		        )
+		      ]
+		    }
+		  );
+		}
+
+		// client/src/about-card.jsx
+		var import_jsx_runtime8 = require("react/jsx-runtime");
+		function AboutCard({ t, versionInfo, notice, checkingUpdate, onCheck }) {
+		  return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { style: CARD, children: [
+		    /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { style: CARD_HEAD, children: [
+		      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Icon, { name: "info", size: 16, color: T.textSecondary }),
+		      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { style: CARD_TITLE, children: t("about.title") })
+		    ] }),
+		    versionInfo === null ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { style: DESC_FLUSH, children: t("about.checking") }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(import_jsx_runtime8.Fragment, { children: [
+		      /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { style: { display: "flex", flexWrap: "wrap", gap: "6px 20px", fontSize: "13px", lineHeight: "20px" }, children: [
+		        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { style: { color: T.textSecondary }, children: [
 		          t("about.version"),
 		          " ",
-		          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { style: { color: T.textPrimary, fontFamily: T.fontCode }, children: versionInfo.version === "" ? t("about.unknown") : "v" + versionInfo.version })
+		          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { style: { color: T.textPrimary, fontFamily: T.fontCode }, children: versionInfo.version === "" ? t("about.unknown") : "v" + versionInfo.version })
 		        ] }),
-		        versionInfo.repository !== "" && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { style: { color: T.textSecondary }, children: [
+		        versionInfo.repository !== "" && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { style: { color: T.textSecondary }, children: [
 		          t("about.repository"),
 		          " ",
-		          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+		          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
 		            "a",
 		            {
 		              href: versionInfo.repository,
@@ -755,9 +1140,9 @@ window.__ModuleLoader__.load({
 		          )
 		        ] })
 		      ] }),
-		      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { style: { marginTop: "12px", display: "flex", alignItems: "center", flexWrap: "wrap", gap: "12px" }, children: [
-		        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Button, { variant: "outline", onClick: onCheck, disabled: checkingUpdate, children: checkingUpdate ? t("about.checking") : t("about.check") }),
-		        !checkingUpdate && notice !== null && (notice.tone === "banner" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { style: {
+		      /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { style: { marginTop: "12px", display: "flex", alignItems: "center", flexWrap: "wrap", gap: "12px" }, children: [
+		        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Button, { variant: "outline", onClick: onCheck, disabled: checkingUpdate, children: checkingUpdate ? t("about.checking") : t("about.check") }),
+		        !checkingUpdate && notice !== null && (notice.tone === "banner" ? /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { style: {
 		          padding: "10px 14px",
 		          borderRadius: "10px",
 		          fontSize: "13px",
@@ -766,9 +1151,9 @@ window.__ModuleLoader__.load({
 		          color: T.success
 		        }, children: [
 		          notice.text,
-		          notice.href !== "" && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
+		          notice.href !== "" && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(import_jsx_runtime8.Fragment, { children: [
 		            " ",
-		            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+		            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
 		              "a",
 		              {
 		                href: notice.href,
@@ -779,14 +1164,14 @@ window.__ModuleLoader__.load({
 		              }
 		            )
 		          ] })
-		        ] }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { style: DESC_FLUSH, children: notice.text }))
+		        ] }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { style: DESC_FLUSH, children: notice.text }))
 		      ] })
 		    ] })
 		  ] });
 		}
 
 		// client/src/otp-setup-dialog.jsx
-		var import_jsx_runtime7 = require("react/jsx-runtime");
+		var import_jsx_runtime9 = require("react/jsx-runtime");
 		function OtpSetupDialog({
 		  t,
 		  digits,
@@ -801,7 +1186,7 @@ window.__ModuleLoader__.load({
 		  onVerify,
 		  onDone
 		}) {
-		  return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { style: {
+		  return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { style: {
 		    position: "fixed",
 		    inset: 0,
 		    zIndex: 1e3,
@@ -812,8 +1197,8 @@ window.__ModuleLoader__.load({
 		    // After a successful setup the dialog holds the one-time backup
 		    // codes; the mask must not dismiss it (see the container's close handler).
 		  }, onClick: setupDone ? void 0 : onClose, children: [
-		    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { style: { position: "absolute", inset: 0, background: T.mask1, backdropFilter: T.maskBlur } }),
-		    /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { style: {
+		    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { style: { position: "absolute", inset: 0, background: T.mask1, backdropFilter: T.maskBlur } }),
+		    /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { style: {
 		      position: "relative",
 		      boxSizing: "border-box",
 		      background: T.bg2,
@@ -824,12 +1209,12 @@ window.__ModuleLoader__.load({
 		      maxHeight: "calc(100vh - 48px)",
 		      overflow: "auto"
 		    }, onClick: (e) => e.stopPropagation(), children: [
-		      /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", padding: "20px 24px 4px" }, children: [
-		        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("h3", { style: { margin: 0, fontSize: "16px", lineHeight: "24px", fontWeight: 500, color: T.textPrimary }, children: t("dialog.title") }),
-		        !setupDone && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Button, { variant: "ghost", onClick: onClose, style: { height: "28px", width: "28px", padding: 0, borderRadius: "8px" }, children: "\u2715" })
+		      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", padding: "20px 24px 4px" }, children: [
+		        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("h3", { style: { margin: 0, fontSize: "16px", lineHeight: "24px", fontWeight: 500, color: T.textPrimary }, children: t("dialog.title") }),
+		        !setupDone && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Button, { variant: "ghost", onClick: onClose, style: { height: "28px", width: "28px", padding: 0, borderRadius: "8px" }, children: "\u2715" })
 		      ] }),
-		      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { style: { padding: "0 24px" }, children: setupDone ? /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
-		        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { style: {
+		      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { style: { padding: "0 24px" }, children: setupDone ? /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(import_jsx_runtime9.Fragment, { children: [
+		        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { style: {
 		          margin: "8px 0 16px",
 		          padding: "10px 12px",
 		          borderRadius: "10px",
@@ -843,9 +1228,9 @@ window.__ModuleLoader__.load({
 		          " \u2014 ",
 		          t("dialog.enabledDesc")
 		        ] }),
-		        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { style: BLOCK_16, children: [
-		          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { style: FIELD_LABEL, children: t("dialog.backupCodesTitle") }),
-		          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { style: {
+		        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { style: BLOCK_16, children: [
+		          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { style: FIELD_LABEL, children: t("dialog.backupCodesTitle") }),
+		          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { style: {
 		            padding: "8px 12px",
 		            background: T.bg1,
 		            border: `1px solid ${T.border}`,
@@ -856,12 +1241,12 @@ window.__ModuleLoader__.load({
 		            color: T.textPrimary
 		          }, children: backupCodes.join("\n") })
 		        ] })
-		      ] }) : /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
-		        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { style: { margin: "8px 0 16px", fontSize: "13px", lineHeight: "20px", color: T.textSecondary }, children: t("dialog.desc") }),
-		        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { style: { textAlign: "center", margin: "16px 0" }, children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("img", { src: qrData.svgUrl, alt: "OTP QR Code", style: { border: `1px solid ${T.border}`, borderRadius: "8px", width: "200px", height: "200px" } }) }),
-		        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { style: BLOCK_16, children: [
-		          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { style: FIELD_LABEL, children: t("dialog.secret") }),
-		          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { style: {
+		      ] }) : /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(import_jsx_runtime9.Fragment, { children: [
+		        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { style: { margin: "8px 0 16px", fontSize: "13px", lineHeight: "20px", color: T.textSecondary }, children: t("dialog.desc") }),
+		        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { style: { textAlign: "center", margin: "16px 0" }, children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("img", { src: qrData.svgUrl, alt: "OTP QR Code", style: { border: `1px solid ${T.border}`, borderRadius: "8px", width: "200px", height: "200px" } }) }),
+		        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { style: BLOCK_16, children: [
+		          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { style: FIELD_LABEL, children: t("dialog.secret") }),
+		          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { style: {
 		            padding: "8px 12px",
 		            background: T.bg1,
 		            border: `1px solid ${T.border}`,
@@ -873,9 +1258,9 @@ window.__ModuleLoader__.load({
 		            wordBreak: "break-all"
 		          }, children: qrData.secret })
 		        ] }),
-		        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { style: BLOCK_16, children: [
-		          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { style: FIELD_LABEL, children: t("dialog.code") }),
-		          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+		        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { style: BLOCK_16, children: [
+		          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { style: FIELD_LABEL, children: t("dialog.code") }),
+		          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
 		            "input",
 		            {
 		              type: "text",
@@ -891,56 +1276,85 @@ window.__ModuleLoader__.load({
 		            }
 		          )
 		        ] }),
-		        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(StatusBanner, { status, compact: true })
+		        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(StatusBanner, { status, compact: true })
 		      ] }) }),
-		      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { style: { display: "flex", justifyContent: "flex-end", gap: "8px", padding: "0 24px 24px", marginTop: "20px" }, children: setupDone ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Button, { variant: "primary", onClick: onDone, children: t("dialog.doneBtn") }) : /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
-		        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Button, { variant: "outline", onClick: onClose, children: t("dialog.cancel") }),
-		        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Button, { variant: "primary", onClick: onVerify, disabled: verifyingOtp, children: verifyingOtp ? t("dialog.verifying") : t("dialog.verify") })
+		      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { style: { display: "flex", justifyContent: "flex-end", gap: "8px", padding: "0 24px 24px", marginTop: "20px" }, children: setupDone ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Button, { variant: "primary", onClick: onDone, children: t("dialog.doneBtn") }) : /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(import_jsx_runtime9.Fragment, { children: [
+		        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Button, { variant: "outline", onClick: onClose, children: t("dialog.cancel") }),
+		        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Button, { variant: "primary", onClick: onVerify, disabled: verifyingOtp, children: verifyingOtp ? t("dialog.verifying") : t("dialog.verify") })
 		      ] }) })
 		    ] })
 		  ] });
 		}
 
+		// client/src/section-icon.jsx
+		var import_jsx_runtime10 = require("react/jsx-runtime");
+		function SectionIcon({ size = 16, active = false }) {
+		  return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+		    Icon,
+		    {
+		      name: "lock",
+		      size,
+		      style: { opacity: active ? 1 : 0.75 }
+		    }
+		  );
+		}
+
 		// client/src/index.jsx
-		var import_jsx_runtime8 = require("react/jsx-runtime");
+		var import_jsx_runtime11 = require("react/jsx-runtime");
 		var COOKIE_SECURE_FAILURE_CODES = {
 		  "invalid-mode": "invalid-mode",
 		  "force-secure-requires-tls": "force-secure-requires-tls",
 		  "storage-unavailable": "storage-unavailable",
 		  "storage-failed": "storage-failed"
 		};
+		var PERSIST_FAILURE_CODES = {
+		  "bad-payload": "bad-payload",
+		  "invalid-password": "invalid-password",
+		  "rate-limited": "rate-limited",
+		  "too-many-attempts": "too-many-attempts",
+		  "storage-unavailable": "storage-unavailable",
+		  "storage-failed": "storage-failed",
+		  "onboarding-required": "onboarding"
+		};
 		function UserSettingsPanel({ api, t }) {
-		  const [otpEnabled, setOtpEnabled] = (0, import_react.useState)(false);
-		  const [digits, setDigits] = (0, import_react.useState)(6);
-		  const [loading, setLoading] = (0, import_react.useState)(true);
-		  const [status, setStatus] = (0, import_react.useState)(null);
-		  const [showQRModal, setShowQRModal] = (0, import_react.useState)(false);
-		  const [qrData, setQrData] = (0, import_react.useState)(null);
-		  const [cookieSecure, setCookieSecure] = (0, import_react.useState)("auto");
-		  const [cookieSecureSource, setCookieSecureSource] = (0, import_react.useState)("deployment");
-		  const [cookieSecureDraft, setCookieSecureDraft] = (0, import_react.useState)(null);
-		  const [cookieMenuOpen, setCookieMenuOpen] = (0, import_react.useState)(false);
-		  const [savingCookieSecure, setSavingCookieSecure] = (0, import_react.useState)(false);
-		  const [cookieSecureHint, setCookieSecureHint] = (0, import_react.useState)(null);
-		  const [requestSecure, setRequestSecure] = (0, import_react.useState)(false);
+		  const [otpEnabled, setOtpEnabled] = (0, import_react2.useState)(false);
+		  const [digits, setDigits] = (0, import_react2.useState)(6);
+		  const [loading, setLoading] = (0, import_react2.useState)(true);
+		  const [status, setStatus] = (0, import_react2.useState)(null);
+		  const [showQRModal, setShowQRModal] = (0, import_react2.useState)(false);
+		  const [qrData, setQrData] = (0, import_react2.useState)(null);
+		  const [cookieSecure, setCookieSecure] = (0, import_react2.useState)("auto");
+		  const [cookieSecureSource, setCookieSecureSource] = (0, import_react2.useState)("deployment");
+		  const [cookieSecureDraft, setCookieSecureDraft] = (0, import_react2.useState)(null);
+		  const [cookieMenuOpen, setCookieMenuOpen] = (0, import_react2.useState)(false);
+		  const [savingCookieSecure, setSavingCookieSecure] = (0, import_react2.useState)(false);
+		  const [cookieSecureHint, setCookieSecureHint] = (0, import_react2.useState)(null);
+		  const [requestSecure, setRequestSecure] = (0, import_react2.useState)(false);
+		  const [persistEnabled, setPersistEnabled] = (0, import_react2.useState)(false);
+		  const [persistSource, setPersistSource] = (0, import_react2.useState)("deployment");
+		  const [persistTarget, setPersistTarget] = (0, import_react2.useState)(null);
+		  const [persistPassword, setPersistPassword] = (0, import_react2.useState)("");
+		  const [persistSaving, setPersistSaving] = (0, import_react2.useState)(false);
+		  const [persistHint, setPersistHint] = (0, import_react2.useState)(null);
+		  const [signOutFailed, setSignOutFailed] = (0, import_react2.useState)(false);
 		  const normalizeMode = (v) => v === true || v === false ? v : "auto";
-		  const [isHttps] = (0, import_react.useState)(() => typeof window !== "undefined" && window.location.protocol === "https:");
-		  const [setupDone, setSetupDone] = (0, import_react.useState)(false);
-		  const [backupCodes, setBackupCodes] = (0, import_react.useState)([]);
-		  const [showChangePassword, setShowChangePassword] = (0, import_react.useState)(false);
-		  const [oldPassword, setOldPassword] = (0, import_react.useState)("");
-		  const [newPassword, setNewPassword] = (0, import_react.useState)("");
-		  const [confirmPassword, setConfirmPassword] = (0, import_react.useState)("");
-		  const [changingPassword, setChangingPassword] = (0, import_react.useState)(false);
-		  const [enablingOtp, setEnablingOtp] = (0, import_react.useState)(false);
-		  const [otpCode, setOtpCode] = (0, import_react.useState)("");
-		  const [verifyingOtp, setVerifyingOtp] = (0, import_react.useState)(false);
-		  const [showDisableOtp, setShowDisableOtp] = (0, import_react.useState)(false);
-		  const [disableOtpCode, setDisableOtpCode] = (0, import_react.useState)("");
-		  const [disablingOtp, setDisablingOtp] = (0, import_react.useState)(false);
-		  const [versionInfo, setVersionInfo] = (0, import_react.useState)(null);
-		  const [checkingUpdate, setCheckingUpdate] = (0, import_react.useState)(false);
-		  (0, import_react.useEffect)(() => {
+		  const [isHttps] = (0, import_react2.useState)(() => typeof window !== "undefined" && window.location.protocol === "https:");
+		  const [setupDone, setSetupDone] = (0, import_react2.useState)(false);
+		  const [backupCodes, setBackupCodes] = (0, import_react2.useState)([]);
+		  const [showChangePassword, setShowChangePassword] = (0, import_react2.useState)(false);
+		  const [oldPassword, setOldPassword] = (0, import_react2.useState)("");
+		  const [newPassword, setNewPassword] = (0, import_react2.useState)("");
+		  const [confirmPassword, setConfirmPassword] = (0, import_react2.useState)("");
+		  const [changingPassword, setChangingPassword] = (0, import_react2.useState)(false);
+		  const [enablingOtp, setEnablingOtp] = (0, import_react2.useState)(false);
+		  const [otpCode, setOtpCode] = (0, import_react2.useState)("");
+		  const [verifyingOtp, setVerifyingOtp] = (0, import_react2.useState)(false);
+		  const [showDisableOtp, setShowDisableOtp] = (0, import_react2.useState)(false);
+		  const [disableOtpCode, setDisableOtpCode] = (0, import_react2.useState)("");
+		  const [disablingOtp, setDisablingOtp] = (0, import_react2.useState)(false);
+		  const [versionInfo, setVersionInfo] = (0, import_react2.useState)(null);
+		  const [checkingUpdate, setCheckingUpdate] = (0, import_react2.useState)(false);
+		  (0, import_react2.useEffect)(() => {
 		    loadSettings();
 		    loadVersion();
 		  }, []);
@@ -1030,6 +1444,11 @@ window.__ModuleLoader__.load({
 		        setCookieSecureSource(cfg.cookieSecureSource === "panel" ? "panel" : "deployment");
 		        setRequestSecure(data.requestSecure === void 0 ? isHttps : data.requestSecure === true);
 		        setCookieSecureDraft(null);
+		        setPersistEnabled(cfg.sessionPersistence === true);
+		        setPersistSource(cfg.sessionPersistenceSource === "panel" ? "panel" : "deployment");
+		        setPersistTarget(null);
+		        setPersistPassword("");
+		        setPersistHint(null);
 		      } else {
 		        setStatus({
 		          type: "error",
@@ -1040,6 +1459,43 @@ window.__ModuleLoader__.load({
 		      setStatus({ type: "error", message: t("error.loadSettings", { message: err.message }) });
 		    } finally {
 		      setLoading(false);
+		    }
+		  }
+		  function togglePersistence(target) {
+		    if (persistSaving) return;
+		    setPersistHint(null);
+		    setPersistPassword("");
+		    setPersistTarget(target === persistEnabled ? null : target);
+		  }
+		  function cancelPersistence() {
+		    if (persistSaving) return;
+		    setPersistTarget(null);
+		    setPersistPassword("");
+		    setPersistHint(null);
+		  }
+		  async function confirmPersistence() {
+		    if (persistSaving || persistTarget === null || persistPassword.length === 0) return;
+		    setPersistSaving(true);
+		    setPersistHint(null);
+		    try {
+		      const data = await api.setSessionPersistence(persistTarget, persistPassword);
+		      if (data?.ok === true) {
+		        setPersistEnabled(data.sessionPersistence === true);
+		        setPersistSource(data.sessionPersistenceSource === "panel" ? "panel" : "deployment");
+		        setPersistTarget(null);
+		        setPersistPassword("");
+		        const on = data.sessionPersistence === true;
+		        const degraded = data.durable === false;
+		        const key = degraded ? on ? "persist.saved.degraded.on" : "persist.saved.degraded.off" : on ? "persist.saved.on" : "persist.saved.off";
+		        setPersistHint({ tone: degraded ? "warn" : "success", text: t(key) });
+		      } else {
+		        const code = PERSIST_FAILURE_CODES[data?.error] ?? "network";
+		        setPersistHint({ tone: "warn", text: t(`persist.failed.${code}`) });
+		      }
+		    } catch {
+		      setPersistHint({ tone: "warn", text: t("persist.failed.network") });
+		    } finally {
+		      setPersistSaving(false);
 		    }
 		  }
 		  async function enableOTP() {
@@ -1061,6 +1517,7 @@ window.__ModuleLoader__.load({
 		    }
 		  }
 		  async function disableOTP() {
+		    if (disablingOtp) return;
 		    setStatus(null);
 		    const code = disableOtpCode.trim();
 		    if (!code) {
@@ -1073,12 +1530,19 @@ window.__ModuleLoader__.load({
 		    try {
 		      const data = await api.disableOtp(body);
 		      if (data.ok) {
-		        setStatus({ type: "success", message: t("status.otpDisabled") });
 		        setOtpEnabled(false);
 		        setShowDisableOtp(false);
 		        setDisableOtpCode("");
+		        if (data.sessionRevoked === true) {
+		          setStatus({ type: "success", message: t("status.otpDisabledSignIn") });
+		          setTimeout(() => {
+		            location.href = BASE + "/login";
+		          }, 1500);
+		          return;
+		        }
+		        setStatus({ type: "success", message: t("status.otpDisabled") });
 		      } else {
-		        const message = data.error === "invalid-otp" ? t("error.disableOtpInvalid") : t("error.disableOtp", { message: data.error || t("error.unknown") });
+		        const message = data.error === "invalid-otp" ? t("error.disableOtpInvalid") : data.error === "otp-disable-failed" ? t("error.disableOtpStorage") : t("error.disableOtp", { message: data.error || t("error.unknown") });
 		        setStatus({ type: "error", message });
 		      }
 		    } catch (err) {
@@ -1151,32 +1615,46 @@ window.__ModuleLoader__.load({
 		  }
 		  async function logout() {
 		    try {
-		      await api.logout();
-		      location.href = BASE + "/login";
+		      const data = await api.logout();
+		      if (data?.ok === true) {
+		        location.href = BASE + "/login";
+		        return;
+		      }
+		      if (data?.error === "session-revoke-failed") {
+		        setSignOutFailed(true);
+		        return;
+		      }
+		      setStatus({ type: "error", message: t("error.logout", { message: data?.error || t("error.unknown") }) });
 		    } catch (err) {
 		      setStatus({ type: "error", message: t("error.logout", { message: err.message }) });
 		    }
 		  }
 		  if (loading) {
-		    return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { style: { padding: "24px 0", fontSize: "13px", lineHeight: "20px", color: T.textSecondary }, children: t("loading") });
+		    return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { style: { padding: "24px 0", fontSize: "13px", lineHeight: "20px", color: T.textSecondary }, children: t("loading") });
+		  }
+		  if (signOutFailed) {
+		    return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { style: { paddingTop: "4px" }, children: [
+		      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("h3", { style: { ...TYPE.heading, margin: "0 0 8px" }, children: t("signout.failed.title") }),
+		      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { style: { ...DESC, margin: "0 0 16px" }, children: t("signout.failed.body") }),
+		      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Button, { variant: "primary", onClick: () => {
+		        location.href = BASE + "/login";
+		      }, children: t("signout.failed.action") })
+		    ] });
 		  }
 		  const notice = updateNotice(versionInfo?.update, t, versionInfo?.repository ?? "");
 		  const secureState = cookieSecureState(cookieSecure, isHttps ? "https:" : "http:");
 		  const secureEffective = cookieSecureEffective(secureState);
-		  return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(import_jsx_runtime8.Fragment, { children: [
-		    /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { style: { paddingTop: "4px" }, children: [
-		      /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("h3", { style: {
+		  return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(import_jsx_runtime11.Fragment, { children: [
+		    /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { style: { paddingTop: "4px" }, children: [
+		      /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("h3", { style: {
+		        ...TYPE.heading,
 		        margin: "0 0 4px",
-		        fontSize: "16px",
-		        lineHeight: "24px",
-		        fontWeight: 500,
-		        color: T.textPrimary,
 		        display: "flex",
 		        alignItems: "center",
 		        gap: "8px"
 		      }, children: [
 		        t("nav"),
-		        versionInfo !== null && versionInfo.version !== "" && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { style: {
+		        versionInfo !== null && versionInfo.version !== "" && /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("span", { style: {
 		          fontSize: "12px",
 		          lineHeight: "18px",
 		          padding: "0 8px",
@@ -1189,8 +1667,8 @@ window.__ModuleLoader__.load({
 		          versionInfo.version
 		        ] })
 		      ] }),
-		      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { style: { ...DESC, margin: "0 0 16px" }, children: t("header.desc") }),
-		      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+		      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { style: { ...DESC, margin: "0 0 16px" }, children: t("header.desc") }),
+		      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
 		        OtpCard,
 		        {
 		          t,
@@ -1210,14 +1688,14 @@ window.__ModuleLoader__.load({
 		          }
 		        }
 		      ),
-		      /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { style: {
+		      /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { style: {
 		        display: "flex",
 		        gap: "12px",
 		        flexWrap: "wrap",
 		        alignItems: "stretch",
 		        marginBottom: "12px"
 		      }, children: [
-		        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+		        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
 		          PasswordCard,
 		          {
 		            t,
@@ -1239,9 +1717,9 @@ window.__ModuleLoader__.load({
 		            onSubmit: changePassword
 		          }
 		        ),
-		        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(SessionCard, { t, onLogout: logout })
+		        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(SessionCard, { t, onLogout: logout })
 		      ] }),
-		      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+		      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
 		        CookieSecureCard,
 		        {
 		          t,
@@ -1260,7 +1738,18 @@ window.__ModuleLoader__.load({
 		          onReset: resetCookieSecure
 		        }
 		      ),
-		      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+		      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+		        SessionPersistenceCard,
+		        {
+		          t,
+		          enabled: persistEnabled,
+		          source: persistSource,
+		          saving: persistSaving,
+		          hint: persistHint,
+		          onToggle: togglePersistence
+		        }
+		      ),
+		      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
 		        AboutCard,
 		        {
 		          t,
@@ -1270,9 +1759,22 @@ window.__ModuleLoader__.load({
 		          onCheck: checkForUpdates
 		        }
 		      ),
-		      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(StatusBanner, { status })
+		      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(StatusBanner, { status })
 		    ] }),
-		    showQRModal && qrData && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+		    persistTarget !== null && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+		      SessionPersistenceDialog,
+		      {
+		        t,
+		        target: persistTarget,
+		        password: persistPassword,
+		        saving: persistSaving,
+		        hint: persistHint,
+		        onPasswordChange: setPersistPassword,
+		        onConfirm: confirmPersistence,
+		        onCancel: cancelPersistence
+		      }
+		    ),
+		    showQRModal && qrData && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
 		      OtpSetupDialog,
 		      {
 		        t,
@@ -1351,6 +1853,11 @@ window.__ModuleLoader__.load({
 		      headers: { "content-type": "application/json" },
 		      body: JSON.stringify({ reset: true })
 		    })).json(),
+		    setSessionPersistence: async (enabled, password) => (await fetch(BASE + "/login-api/session-persistence", {
+		      method: "POST",
+		      headers: { "content-type": "application/json" },
+		      body: JSON.stringify({ enabled, password })
+		    })).json(),
 		    logout: async () => (await fetch(BASE + "/login/logout", { method: "POST" })).json()
 		  };
 		  const injected = () => ({ api });
@@ -1362,13 +1869,18 @@ window.__ModuleLoader__.load({
 		    locale: NS,
 		    inject: injected
 		  }, UserSettingsPanel));
+		  ctx.slots.inject("settings.section.icon", () => ctx.slots.register({
+		    name: "settings.section.icon",
+		    id: "user-settings",
+		    order: 100
+		  }, SectionIcon));
 		  const DetailGuide = ({ subject, t: seatT }) => {
 		    const pkg = subject?.kind === "bundle" || subject?.kind === "row" ? subject.pkg : void 0;
 		    if (pkg?.name !== "dsh-auth-gateway") return null;
 		    const tr = seatT ?? t;
-		    return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("section", { style: { marginTop: "12px" }, children: [
-		      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { style: CARD_TITLE, children: tr("detail.guide.title") }),
-		      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { style: { ...DESC, margin: "4px 0 0" }, children: tr("detail.guide.body") })
+		    return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("section", { style: { marginTop: "12px" }, children: [
+		      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { style: CARD_TITLE, children: tr("detail.guide.title") }),
+		      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { style: { ...DESC, margin: "4px 0 0" }, children: tr("detail.guide.body") })
 		    ] });
 		  };
 		  ctx.slots.inject("plugins.detail.section", () => ctx.slots.register({

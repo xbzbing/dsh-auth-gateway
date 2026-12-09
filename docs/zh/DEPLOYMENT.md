@@ -13,7 +13,7 @@
 | `webServer.tapIndex` | 注入 `randomUUID` polyfill 与 `basePath` 全局量（仅自包含全局量） |
 | `dsh.bundle` patch | 把内部 webserver 绑定在 `127.0.0.1:<N+1>`（安全根基，见 [SECURITY.md](SECURITY.md)） |
 | `ctx.slots`（`settings.section`） | 客户端「认证设置」面板 |
-| `connection.authentication` 提供者注册表 + `connection.createPeer`（dsh ≥ 0.2.3-alpha.1） | 注册网关自己的认证提供者，转发请求以进程内随机凭据获准入（见 [ADR-0001](adr/0001-official-authentication-provider.md)） |
+| `connection.authentication` 提供者注册表 + `connection.createPeer`（dsh ≥ 0.2.3-alpha.1） | 注册网关自己的认证提供者，转发请求以进程内随机凭据获准入（见 [ADR-0001](../adr/0001-official-authentication-provider.md)） |
 | `credentials` 服务 + `client-connection/browser-session` record（dsh ≤ 0.2.2） | 读取上游 BrowserAuth 密钥，为回环一跳铸造同构 cookie |
 | BrowserAuth cookie 形状（`dsh-auth-<sha256(authority)>`、`v1.<payload>.<hmac>`，dsh ≤ 0.2.2） | 与 dsh 自身的浏览器会话 cookie（index 路由铸造的 `v1`）同构，上游无法区分 |
 

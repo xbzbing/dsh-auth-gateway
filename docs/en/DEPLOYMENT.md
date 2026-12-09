@@ -13,7 +13,7 @@ The official extension points this plugin relies on are listed below; upstream a
 | `webServer.tapIndex` | Inject the `randomUUID` polyfill and the `basePath` global (self-contained globals only) |
 | `dsh.bundle` patch | Bind the internal webserver to `127.0.0.1:<N+1>` (the security foundation — see [SECURITY.md](SECURITY.md)) |
 | `ctx.slots` (`settings.section`) | The client "authentication settings" panel |
-| The `connection.authentication` provider registry + `connection.createPeer` (dsh ≥ 0.2.3-alpha.1) | Register the gateway's own authentication provider; forwards are admitted with a per-process random credential (see [ADR-0001](adr/0001-official-authentication-provider.md)) |
+| The `connection.authentication` provider registry + `connection.createPeer` (dsh ≥ 0.2.3-alpha.1) | Register the gateway's own authentication provider; forwards are admitted with a per-process random credential (see [ADR-0001](../adr/0001-official-authentication-provider.md)) |
 | `credentials` service + the `client-connection/browser-session` record (dsh ≤ 0.2.2) | Read the upstream BrowserAuth secret and mint an identical cookie for the loopback hop |
 | BrowserAuth cookie shape (`dsh-auth-<sha256(authority)>`, `v1.<payload>.<hmac>`, dsh ≤ 0.2.2) | Indistinguishable from dsh's own browser-session cookie (the `v1` minted by its index route) as far as the upstream is concerned |
 

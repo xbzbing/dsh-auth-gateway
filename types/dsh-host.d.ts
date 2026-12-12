@@ -11,7 +11,7 @@
  *
  * Only the members this plugin calls are declared. Each signature is copied
  * from the host's own declarations (verified against dsh 0.2.2-rc.2, whose
- * shapes are unchanged through 0.3.0-alpha.1; the Connection members against
+ * shapes are unchanged through 0.3.0-rc.1; the Connection members against
  * 0.2.3-alpha.2, likewise unchanged):
  *   - webServer.tapIndex   dsh-host-webserver/lib/types/index.d.ts:198
  *                          `tapIndex(transform: (html: string) => string): () => void`

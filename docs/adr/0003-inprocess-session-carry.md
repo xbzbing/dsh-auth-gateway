@@ -1,12 +1,12 @@
 # ADR-0003：网关进程内会话交接（re-apply 不掉线）
 
-- **状态**：已采纳（0.11.0）
+- **状态**：已采纳
 - **日期**：2026-12-29
 - **相关**：[ADR-0002](0002-session-persistence.md)（会话表可选持久化）
 
 ## 背景
 
-设置面板保存任意配置（哪怕只是 cookieSecure 覆盖）都会重写 profile 的 `cordis.patch.yml`，dsh 的 HMR 监视器随之 recompose profile：网关插件 entry 被 dispose 并以新配置重新 apply。0.11.0 及之前，apply 的 dispose 关闭 `LoginGateway`，会话表随之消失——**未开启持久化时全员当场下线**。用户侧表现为「刚登录，过一会就被登出」，且触发点（面板保存、改配置、重装插件）与后果（掉线）之间毫无可见关联，是投诉集中点（`docs/zh/SECURITY.md` 旧「掉线触发条件」条目曾把这写成既定行为）。
+设置面板保存任意配置（哪怕只是 cookieSecure 覆盖）都会重写 profile 的 `cordis.patch.yml`，dsh 的 HMR 监视器随之 recompose profile：网关插件 entry 被 dispose 并以新配置重新 apply。本次修复之前，apply 的 dispose 关闭 `LoginGateway`，会话表随之消失——**未开启持久化时全员当场下线**。用户侧表现为「刚登录，过一会就被登出」，且触发点（面板保存、改配置、重装插件）与后果（掉线）之间毫无可见关联，是投诉集中点（`docs/zh/SECURITY.md` 旧「掉线触发条件」条目曾把这写成既定行为）。
 
 ## 决策
 

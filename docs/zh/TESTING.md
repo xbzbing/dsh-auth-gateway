@@ -22,6 +22,7 @@ npm test
 | `tests/patch-ports.test.mjs` | bundle patch 端口表达式推导（`--port` 跟随）、remote-connection 行只按字段禁用 |
 | `tests/client-contract.test.mjs` | client bundle 契约（loader 注册、inject 对齐、api inject face、无 ctx、external） |
 | `tests/session-persistence-panel.test.mjs` | 面板会话持久化：开关只打开确认弹窗（不直接生效）、错误密码留在弹窗、在途去重、Escape/Tab 接管、降级与终态文案、审计事件 |
+| `tests/session-carry.test.mjs` | 进程内会话交接：re-apply 不掉线（OFF 也保住登录）、登出/过期/重置的票据不随交接复活、不同 home 不串表、模拟新进程后回到文件语义 |
 | `tests/audit-log.test.mjs` | 审计日志文件 sink（JSONL 追加、按天轮转、同日重启接管、重启接管陈旧文件、90 天清理、归档名冲突后缀、写失败隔离、flush 排空、权限 0600/0700 与启动收紧） |
 | `tests/auth.test.mjs` | 会话 Cookie 基础件：`requestIsSecure`（TLS / X-Forwarded-Proto）、Cookie 属性、token 解析 |
 | `tests/session-store.test.mjs` | 会话表落盘：AES-256-GCM 密封（无明文 token）、0600 原子写、密码/OTP 指纹绑定、加载失败丢弃、关闭语义删除文件、吊销写失败即整车失效 |

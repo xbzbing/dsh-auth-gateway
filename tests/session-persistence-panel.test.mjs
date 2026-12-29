@@ -21,7 +21,7 @@ import net from 'node:net'
 import { chmodSync, mkdtempSync, existsSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { LoginGateway } from '../lib/gateway.js'
+import { LoginGateway, clearCarriedSessionTables } from '../lib/gateway.js'
 import { loginPageHtml } from '../lib/login-page.js'
 import { setPassword } from '../lib/store.js'
 import { enableOTP, getOTPStatus, getOTPSecret } from '../lib/otp-store.js'
@@ -215,7 +215,7 @@ test('enabling persists the live sessions and keeps the caller signed in', async
   assert.equal(afterRestart.status, 200, 'the session must survive a restart once persistence is on')
 })
 
-test('disabling deletes the file and the session no longer survives a restart', async () => {
+test('disabling deletes the file and the session no longer survives a real restart', async () => {
   const store = memoryStore()
   await stopGateway()
   await startGateway({ store })
@@ -233,7 +233,12 @@ test('disabling deletes the file and the session no longer survives a restart', 
   assert.equal(existsSync(sessionFilePath()), false, 'disabling must leave no tickets on disk')
   assert.equal(store.value, false)
 
-  await restartGateway({ override: false, store })
+  // A REAL process restart (fresh module scope, no carry-over): with
+  // persistence off there is no carrier and the session must not survive.
+  // A same-process re-apply does keep it — see tests/session-carry.test.mjs.
+  await gateway.close()
+  clearCarriedSessionTables()
+  await startGateway({ override: false, store, reuseHome: true })
   const afterRestart = await request('/api/whatever', { method: 'POST', cookie, body: {} })
   assert.equal(afterRestart.status, 401, 'with persistence off a restart signs everyone out')
 })
@@ -539,7 +544,10 @@ test('a restart with persistence off deletes the table left by an ON run', async
 
   // The effective decision is OFF on the next boot: the leftover file must be
   // removed, not merely ignored, so a later ON start cannot restore it.
-  await restartGateway({ sessionPersistence: false })
+  // A real boot, not an in-process re-apply: the carry map starts empty.
+  await gateway.close()
+  clearCarriedSessionTables()
+  await startGateway({ sessionPersistence: false, reuseHome: true })
   assert.equal(existsSync(sessionFilePath()), false, 'an OFF boot must clean up')
   assert.equal((await request('/api/whatever', { method: 'POST', cookie, body: {} })).status, 401)
 })

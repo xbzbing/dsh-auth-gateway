@@ -338,6 +338,7 @@ export async function apply(ctx, config) {
       'session-persistence-change-failed': '会话持久化设置变更失败',
       'session-persist-failed': '会话落盘失败',
       'session-persistence-restore': '会话持久化启动恢复',
+      'session-carry-restore': '会话随进程内重新加载移交',
     }[kind] ?? kind
     ctx.logger.info('[dsh-auth-gateway] %s ip=%s%s', label, ip, detail)
     auditLog.append(payload)

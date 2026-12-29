@@ -60,7 +60,7 @@ function closeUpstream() {
 
 let gateway, gatewayPort, home
 
-async function startGateway(policy, cookieSecure, cookieSecureOverride, cookieSecureOverrideStore, publicPaths) {
+async function startGateway(policy, cookieSecure, cookieSecureOverride, cookieSecureOverrideStore, publicPaths, cookieName) {
   home = mkdtempSync(join(tmpdir(), 'dsh-auth-gateway-test-'))
   process.env.DSH_HOME = home
   gateway = new LoginGateway({
@@ -73,6 +73,7 @@ async function startGateway(policy, cookieSecure, cookieSecureOverride, cookieSe
     ...(cookieSecureOverride !== undefined ? { cookieSecureOverride } : {}),
     ...(cookieSecureOverrideStore !== undefined ? { cookieSecureOverrideStore } : {}),
     ...(publicPaths !== undefined ? { publicPaths } : {}),
+    ...(cookieName !== undefined ? { cookieName } : {}),
   })
   await gateway.start()
   gatewayPort = gateway.address().port
@@ -115,12 +116,12 @@ function request(path, { method = 'GET', cookie, body, headers = {} } = {}) {
   })
 }
 
-/** Extract the dsh_auth cookie value from a set-cookie response header. */
-function cookieValue(headers) {
+/** Extract a session cookie value from a set-cookie response header. */
+function cookieValue(headers, name = 'dsh_auth') {
   const raw = headers['set-cookie']
   if (raw === undefined) return undefined
   const list = Array.isArray(raw) ? raw : [raw]
-  const hit = list.find((c) => c.startsWith('dsh_auth='))
+  const hit = list.find((c) => c.startsWith(`${name}=`))
   return hit?.split(';')[0]
 }
 
@@ -137,11 +138,11 @@ function rawSetCookie(headers) {
  * password exists only on a fresh install, and tests that exercise normal
  * operation use a personal (non-initial) credential.
  */
-async function login(password = 'GoodPass1') {
+async function login(password = 'GoodPass1', cookieName = 'dsh_auth') {
   await setPassword(password)
   const res = await request('/login/auth', { method: 'POST', body: { password } })
   assert.equal(res.status, 200)
-  return cookieValue(res.headers)
+  return cookieValue(res.headers, cookieName)
 }
 
 /** WebSocket-style upgrade attempt; resolves 'upgraded' | 'rejected'. */
@@ -1473,4 +1474,39 @@ test('anonymous handshake path: an empty publicPaths closes the exemption again'
   assert.equal(res.status, 302, 'with the exemption off the path is an ordinary gated path')
   assert.equal(res.headers.location, '/login')
   assert.equal(seenRequests.length, 0)
+})
+
+test('cookieName: a gateway only reads, sets and clears its own session cookie', async () => {
+  await stopGateway()
+  await startGateway(undefined, undefined, undefined, undefined, undefined, 'dsh_auth_3081')
+  // Another instance's cookie name is invisible to this gateway (browsers
+  // send the whole jar for a host to every port, so isolation is by name).
+  const foreign = await request('/login-api/session', { cookie: 'dsh_auth=whatever' })
+  assert.equal(foreign.status, 401)
+
+  await setPassword('GoodPass1')
+  const res = await request('/login/auth', { method: 'POST', body: { password: 'GoodPass1' } })
+  assert.equal(res.status, 200)
+  const setCookies = Array.isArray(res.headers['set-cookie']) ? res.headers['set-cookie'] : [res.headers['set-cookie']]
+  assert.ok(setCookies.some((c) => c.startsWith('dsh_auth_3081=')), 'login must set the configured name')
+  assert.ok(!setCookies.some((c) => c.startsWith('dsh_auth=')), 'login must not touch the default name')
+
+  const cookie = cookieValue(res.headers, 'dsh_auth_3081')
+  assert.equal((await request('/login-api/session', { cookie })).status, 200)
+  assert.equal((await request('/login-api/session', {
+    cookie: cookie.replace('dsh_auth_3081=', 'dsh_auth='),
+  })).status, 401, 'the token is only accepted under its own cookie name')
+
+  const out = await request('/login/logout', { method: 'POST', cookie })
+  assert.equal(out.status, 200)
+  const cleared = Array.isArray(out.headers['set-cookie']) ? out.headers['set-cookie'] : [out.headers['set-cookie']]
+  assert.ok(cleared.some((c) => c.startsWith('dsh_auth_3081=;') && c.includes('Max-Age=0')),
+    'logout must clear the configured name')
+})
+
+test('cookieName: an invalid name is refused at construction', () => {
+  assert.throws(() => new LoginGateway({
+    listenHost: '127.0.0.1', listenPort: 0, upstreamHost: '127.0.0.1', upstreamPort: 1,
+    cookieName: 'bad name',
+  }), /cookieName must be a valid cookie name/)
 })

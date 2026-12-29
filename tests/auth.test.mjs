@@ -16,6 +16,7 @@ import {
   sessionCookie,
   expiredCookie,
   tokenFromCookieHeader,
+  isValidCookieName,
   SESSION_TTL_SECONDS,
 } from '../lib/auth.js'
 
@@ -68,4 +69,15 @@ test('tokenFromCookieHeader: only the dsh_auth value, tolerant of neighbours', (
   assert.equal(tokenFromCookieHeader('other=1; dsh_auth=abc; x=y'), 'abc')
   assert.equal(tokenFromCookieHeader('dsh_auth='), undefined)
   assert.equal(tokenFromCookieHeader(undefined), undefined)
+})
+
+test('custom cookie name: separate gateways on one host never read each other', () => {
+  // Browsers scope cookies by host, not port: as:3080 and as:3081 both receive
+  // the full cookie header. Each gateway must only look at its own name.
+  assert.equal(tokenFromCookieHeader('dsh_auth_3080=t1; dsh_auth_3081=t2', 'dsh_auth_3081'), 't2')
+  assert.equal(tokenFromCookieHeader('dsh_auth_3080=t1', 'dsh_auth_3081'), undefined)
+  assert.ok(sessionCookie('tok', false, 'dsh_auth_3081').startsWith('dsh_auth_3081=tok; Path=/; HttpOnly; SameSite=Strict'))
+  assert.ok(expiredCookie(false, 'dsh_auth_3081').startsWith('dsh_auth_3081=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0'))
+  assert.equal(isValidCookieName('dsh_auth_3081'), true)
+  assert.equal(isValidCookieName('bad name'), false)
 })

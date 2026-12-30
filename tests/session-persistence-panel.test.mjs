@@ -21,7 +21,8 @@ import net from 'node:net'
 import { chmodSync, mkdtempSync, existsSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { LoginGateway } from '../lib/gateway.js'
+import { LoginGateway, clearCarriedSessionTables } from '../lib/gateway.js'
+import { SessionStore } from '../lib/auth.js'
 import { loginPageHtml } from '../lib/login-page.js'
 import { setPassword } from '../lib/store.js'
 import { enableOTP, getOTPStatus, getOTPSecret } from '../lib/otp-store.js'
@@ -81,9 +82,10 @@ async function startGateway({ sessionPersistence = false, override, store, reuse
   gatewayPort = gateway.address().port
 }
 
-/** Close the listener and bring a new gateway up on the SAME $DSH_HOME. */
+/** Simulate a cold boot: keep $DSH_HOME, but no in-process hand-off. */
 async function restartGateway(options = {}) {
   await gateway.close()
+  clearCarriedSessionTables()
   await startGateway({ ...options, reuseHome: true })
 }
 
@@ -211,11 +213,13 @@ test('enabling persists the live sessions and keeps the caller signed in', async
 
   // ... and the session survives a restart.
   await restartGateway({ override: true, store })
+  assert.ok(audit.some((event) => event.kind === 'session-persistence-restore'))
+  assert.ok(!audit.some((event) => event.kind === 'session-carry-restore'))
   const afterRestart = await request('/api/whatever', { method: 'POST', cookie, body: {} })
   assert.equal(afterRestart.status, 200, 'the session must survive a restart once persistence is on')
 })
 
-test('disabling deletes the file and the session no longer survives a restart', async () => {
+test('disabling deletes the file and the session no longer survives a real restart', async () => {
   const store = memoryStore()
   await stopGateway()
   await startGateway({ store })
@@ -233,6 +237,9 @@ test('disabling deletes the file and the session no longer survives a restart', 
   assert.equal(existsSync(sessionFilePath()), false, 'disabling must leave no tickets on disk')
   assert.equal(store.value, false)
 
+  // A REAL process restart (fresh module scope, no carry-over): with
+  // persistence off there is no carrier and the session must not survive.
+  // A same-process re-apply does keep it — see tests/session-carry.test.mjs.
   await restartGateway({ override: false, store })
   const afterRestart = await request('/api/whatever', { method: 'POST', cookie, body: {} })
   assert.equal(afterRestart.status, 401, 'with persistence off a restart signs everyone out')
@@ -316,34 +323,22 @@ test('a password change kills the persisted table even though it rewrites the fi
   assert.equal(res.status, 401, 'no ticket minted under the old password may survive')
 })
 
-test('enabling must NOT read the file back: a revoked ticket cannot be resurrected', async () => {
-  // The most important anti-resurrection invariant of the panel path. A file
-  // naming a token this process already revoked must stay dead when the
-  // operator enables persistence.
-  const store = memoryStore()
-  await stopGateway()
-  await startGateway({ store })
+test('enabling through the panel replaces outdated disk state with the live table', async (t) => {
   const cookie = await login()
-  const stale = await request('/login/auth', { method: 'POST', body: { password: PASSWORD } })
-  const staleCookie = cookieValue(stale.headers)
-
-  // Enable, then revoke one session: the file now names only the caller.
-  await request('/login-api/session-persistence', {
+  const oldTable = new SessionStore({ persistence: gateway.sessionPersistence })
+  const diskOnly = oldTable.issue()
+  assert.ok(existsSync(sessionFilePath()))
+  const diskLoad = t.mock.method(gateway.sessionPersistence, 'load')
+  const enabled = await request('/login-api/session-persistence', {
     method: 'POST', cookie, body: { enabled: true, password: PASSWORD },
   })
-  const out = await request('/login/logout', { method: 'POST', cookie: staleCookie })
-  assert.equal(out.status, 200)
-
-  // Craft a file that still names the revoked token (as if a write had been
-  // lost), then re-enable from a fresh process: the enable path must write the
-  // LIVE table, never merge the file back in.
-  await restartGateway({ store, override: true })
-  const settings = await request('/login-api/settings', { cookie })
-  assert.equal(JSON.parse(settings.body).config['dsh-auth-gateway'].sessionPersistence, true)
-  const probe = await request('/api/whatever', { method: 'POST', cookie: staleCookie, body: {} })
-  assert.equal(probe.status, 401, 'a revoked ticket must never come back through the enable path')
-  const alive = await request('/api/whatever', { method: 'POST', cookie, body: {} })
-  assert.equal(alive.status, 200, 'the live session stays valid')
+  assert.equal(enabled.status, 200)
+  assert.equal(JSON.parse(enabled.body).durable, true)
+  assert.equal(diskLoad.mock.callCount(), 0)
+  assert.equal(gateway.sessions.isValid(diskOnly), false)
+  await restartGateway({ override: true })
+  assert.equal(gateway.sessions.isValid(diskOnly), false)
+  assert.ok(gateway.sessions.isValid(cookie.slice('dsh_auth='.length)))
 })
 
 test('an OTP-active but unverified session cannot flip the switch', async () => {
@@ -487,29 +482,23 @@ test('enabling OTP never re-seals a pre-enable ticket under the new binding', as
 test('disabling OTP revokes every session and deletes the persisted table', async () => {
   await stopGateway()
   await startGateway({ sessionPersistence: true })
-  const cookieA = await login()
-  const { backupCodes } = await enableOTP({ backupCodeCount: 3 })
-
-  // A is half-authenticated now: finish its 2FA step, then open a second,
-  // fully verified session with a one-time backup code.
-  const verified = await request('/otp/verify', {
-    method: 'POST', cookie: cookieA,
-    body: { otp: generateTOTP(getOTPSecret()) },
-  })
-  assert.equal(verified.status, 200)
-  const loginB = await request('/login/auth', {
-    method: 'POST', body: { password: PASSWORD, backupCode: backupCodes[0] },
-  })
-  assert.equal(loginB.status, 200)
-  const cookieB = cookieValue(loginB.headers)
+  await setPassword(PASSWORD)
+  const { backupCodes } = await enableOTP({ backupCodeCount: 2 })
+  const cookies = []
+  for (const backupCode of backupCodes) {
+    const response = await request('/login/auth', { method: 'POST', body: { password: PASSWORD, backupCode } })
+    assert.equal(response.status, 200)
+    cookies.push(cookieValue(response.headers))
+  }
+  const [cookieA, cookieB] = cookies
+  assert.notEqual(cookieA, cookieB)
+  assert.equal((await request('/login-api/settings', { cookie: cookieA })).status, 200)
+  assert.equal((await request('/login-api/settings', { cookie: cookieB })).status, 200)
   assert.ok(existsSync(sessionFilePath()))
 
-  // The NEXT step's code: verification above consumed the current one and the
-  // login watermark rejects a replay (disabling ignores it, but the window is
-  // still only ±1 step).
   const off = await request('/otp/disable', {
     method: 'POST', cookie: cookieA,
-    body: { otp: generateTOTP(getOTPSecret(), { timestamp: Date.now() + 30000 }) },
+    body: { otp: generateTOTP(getOTPSecret()) },
   })
   assert.equal(off.status, 200)
   assert.equal(JSON.parse(off.body).sessionRevoked, true, 'the response must flag the revocation')
@@ -539,6 +528,7 @@ test('a restart with persistence off deletes the table left by an ON run', async
 
   // The effective decision is OFF on the next boot: the leftover file must be
   // removed, not merely ignored, so a later ON start cannot restore it.
+  // A real boot, not an in-process re-apply: the carry map starts empty.
   await restartGateway({ sessionPersistence: false })
   assert.equal(existsSync(sessionFilePath()), false, 'an OFF boot must clean up')
   assert.equal((await request('/api/whatever', { method: 'POST', cookie, body: {} })).status, 401)
@@ -676,6 +666,7 @@ test('a failed invalidation is audited as a discard failure, not a load failure'
   // that distinction is what tells an operator the tickets are still there.
   writeFileSync(sessionFilePath(), 'not json', { mode: 0o600 })
   await gateway.close()
+  clearCarriedSessionTables()
 
   const dir = join(home, 'auth-gateway')
   chmodSync(dir, 0o500)

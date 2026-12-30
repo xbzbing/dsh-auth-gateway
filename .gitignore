@@ -16,3 +16,6 @@ docs/assets/architecture-en.html
 docs/assets/architecture.json
 # vision tooling artifacts (not part of the plugin)
 .dsh-vision-router/
+
+# npm pack 产物（发版走 release workflow，不入库）
+*.tgz

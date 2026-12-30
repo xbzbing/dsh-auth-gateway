@@ -99,11 +99,14 @@ test('cookieSecure is three-state: auto (default), true, false', () => {
 
 test('cookieName: default dsh_auth, valid token names accepted, invalid rejected', () => {
   assert.equal(validate({}).value.cookieName, 'dsh_auth')
-  for (const good of ['dsh_auth_3081', 'auth.v2', 'a-b_c']) {
+  for (const good of ['dsh_auth_3081', 'auth.v2', 'a-b_c', 'GatewayID', 'app__Host-session', '__HostID']) {
     const result = validate({ cookieName: good })
     assert.equal(result.value?.cookieName, good, `cookieName ${good} must be accepted`)
   }
-  for (const bad of ['', 'a b', 'a;b', '__Host-dsh_auth', '__Secure-dsh_auth', 'x'.repeat(129), 42, null]) {
+  for (const bad of [
+    '', 'a b', 'a;b', 'x'.repeat(129), 42, null,
+    '__Host-dsh_auth', '__host-id', '__HOST-Http-id', '__Secure-dsh_auth', '__sEcUrE-id', '__Http-id', '__hTtP-id',
+  ]) {
     const result = validate({ cookieName: bad })
     assert.ok(result.issues, `cookieName ${String(bad)} must be rejected`)
     assert.equal(result.issues[0].path[0], 'cookieName')

@@ -14,6 +14,8 @@ import { LoginGateway, clearCarriedSessionTables } from '../lib/gateway.js'
 import { setPassword } from '../lib/store.js'
 import { createSessionPersistence, sessionFilePath } from '../lib/session-store.js'
 import { _resetMasterKeyCache } from '../lib/otp-crypto.js'
+import { enableOTP, getOTPSecret } from '../lib/otp-store.js'
+import { generateTOTP } from '../lib/totp.js'
 
 const PASSWORD = 'GoodPass1'
 let upstream, upstreamPort, gateway, gatewayPort, home, audit, passwordReady
@@ -121,6 +123,24 @@ async function login(name = 'dsh_auth') {
 async function settings(cookie) {
   const res = await request('/login-api/settings', { cookie })
   return { res, cfg: res.status === 200 ? JSON.parse(res.body).config['dsh-auth-gateway'] : null }
+}
+
+/** Model the rename handler's commit point inside issue(): switch the name,
+ * bump the generation and revoke every session before the login replies. */
+function revokeOnIssue() {
+  const original = gateway.sessions.issue.bind(gateway.sessions)
+  let fired = false
+  gateway.sessions.issue = (...args) => {
+    const token = original(...args)
+    if (!fired) {
+      fired = true
+      gateway.cookieName = 'panel_auth'
+      gateway.cookieNameGeneration += 1
+      gateway.sessions.revokeAll()
+    }
+    return token
+  }
+  return () => { gateway.sessions.issue = original }
 }
 
 before(async () => { await startUpstream() })
@@ -514,4 +534,44 @@ test('an unreadable epoch never persists sessions until the record is repaired',
   assert.equal(existsSync(sessionFilePath()), false, 'nothing may be written under an unknown epoch')
   await restartGateway({ store, sessionPersistence: true, cookieNameOverride: store.value })
   assert.equal((await request('/login-api/settings', { cookie })).status, 401)
+})
+
+test('a cookie-name change that revokes a login before its reply returns login-interrupted', async () => {
+  const store = memoryStore()
+  await stopGateway()
+  await startGateway({ store })
+  await setPassword(PASSWORD)
+  const page = await request('/login')
+  assert.ok(page.body.includes('"login-interrupted":'), 'the login page must carry the retry message')
+  const restore = revokeOnIssue()
+  try {
+    const res = await request('/login/auth', { method: 'POST', body: { password: PASSWORD } })
+    assert.equal(res.status, 409)
+    assert.equal(JSON.parse(res.body).error, 'login-interrupted')
+    assert.equal(res.headers['set-cookie'], undefined, 'no dead token may be issued')
+    assert.ok(!audit.some((event) => event.kind === 'login-success'))
+    assert.ok(audit.some((event) => event.kind === 'login-failed' && event.reason === 'session-revoked'))
+  } finally {
+    restore()
+  }
+})
+
+test('the OTP login branch refuses a token revoked before its reply', async () => {
+  const store = memoryStore()
+  await stopGateway()
+  await startGateway({ store })
+  await setPassword(PASSWORD)
+  await enableOTP({ backupCodeCount: 0 })
+  const restore = revokeOnIssue()
+  try {
+    const otp = generateTOTP(getOTPSecret(), { timestamp: Date.now() + 30_000 })
+    const res = await request('/login/auth', { method: 'POST', body: { password: PASSWORD, otp } })
+    assert.equal(res.status, 409)
+    assert.equal(JSON.parse(res.body).error, 'login-interrupted')
+    assert.equal(res.headers['set-cookie'], undefined)
+    assert.ok(!audit.some((event) => event.kind === 'login-success'))
+    assert.ok(audit.some((event) => event.kind === 'login-failed' && event.reason === 'session-revoked'))
+  } finally {
+    restore()
+  }
 })

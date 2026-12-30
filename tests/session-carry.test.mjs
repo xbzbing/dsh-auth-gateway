@@ -43,7 +43,7 @@ function startUpstream() {
   })
 }
 
-async function startGateway({ sessionPersistence = false, reuseHome = false, basePath, cookieName, homePath, beforeRestore } = {}) {
+async function startGateway({ sessionPersistence = false, reuseHome = false, basePath, cookieName, cookieNameOverride, homePath, beforeRestore } = {}) {
   // A re-apply keeps $DSH_HOME — that is also the carry-over identity. Only a
   // fresh deployment (or the teardown) gets a new temp home.
   if (!reuseHome || home === undefined) {
@@ -59,6 +59,7 @@ async function startGateway({ sessionPersistence = false, reuseHome = false, bas
     sessionPersistence,
     basePath,
     cookieName,
+    cookieNameOverride,
   })
   audit = []
   gateway.onAuthEvent = (event) => audit.push(event)
@@ -198,6 +199,15 @@ for (const options of [{ basePath: '/other' }, { cookieName: 'other_auth' }]) {
     assert.equal(gateway.sessions.sessions.size, 0, 'switching back must not recover an older table')
   })
 }
+
+test('a cookie-name generation change consumes the previous hand-off', async () => {
+  const cookie = await login()
+  await reapplyGateway({ cookieNameOverride: { name: null, generation: 1 } })
+  assert.equal(gateway.sessions.sessions.size, 0)
+  assert.equal(audit.some((event) => event.kind === 'session-carry-restore'), false)
+  assert.equal((await request('/api/whatever', { method: 'POST', body: {}, cookie })).status, 401,
+    'a different cookie-name generation must not adopt the old session table')
+})
 
 test('equivalent home path spellings identify the same deployment', async () => {
   const cookie = await login()

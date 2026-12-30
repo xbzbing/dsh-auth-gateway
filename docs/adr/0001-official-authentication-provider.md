@@ -4,6 +4,8 @@
 - 日期：2026-11-23
 - 涉及版本：dsh `0.2.3-alpha.1` 起新增认证提供者注册表；`0.2.2` 及更早没有
 
+> 注（2026-12-30）：dsh 0.4.0 起关联服务键名改为 `connection:authentication`，0.4.1-alpha.1 起 `ctx.use()` 取代 `ctx.plugin()`；网关已做新旧双路径兼容，见文末补充。
+
 ## 背景
 
 网关转发的每个请求都已经通过了密码（+ OTP）认证门，但 dsh 内部 webserver 还有自己的浏览器认证：index 与 `/api` 要求启动 token 或一枚签名 cookie。0.8.x 的做法是通过 `ctx.credentials` 读取 dsh 的签名密钥记录 `client-connection/browser-session`，按 dsh 的私有 cookie 格式（`dsh-auth-<hash>` = `v1.<payload>.<HMAC>`）在回环一跳上自己签发 cookie（`lib/upstream-auth.js`）。
@@ -46,3 +48,9 @@
 - **直接把下限提到 0.2.3**：代码更简单，但 0.2.2 的用户没有替代方案；回退路径就是现有代码，保留成本低。
 - **提供者直接校验网关会话 cookie**：可以省掉请求头，但会把会话表、onboarding/OTP 状态与 basePath 处理暴露给 dsh 的准入流程，认证门从一处变成两处。当前方案让认证门仍是唯一决策点，提供者只确认“这个请求来自网关”。
 - **监听 `webserver/authorize` 自行放行**：它是 webserver 的内部准入事件，Connection 已经占用；提供者注册表才是官方给认证插件的扩展点。
+
+## 补充（2026-12-30）：dsh 0.4 的服务键与 `ctx.use`
+
+- dsh 0.4.0 起 Cordis 关联服务键名由 `connection.authentication` 改为 `connection:authentication`（属性访问仍是 `ctx.connection.authentication`）。dsh 0.4.x 仍静默规范化旧点号，但官方说明该兼容会在后续破坏性发布中移除。网关现在先探测新键，失败时回退旧键；子插件用探测到的键动态 `inject`，注册仍随子插件作用域撤销。
+- dsh 0.4.1-alpha.1 起 `ctx.use()` 取代 `ctx.plugin()`（旧方法是弃用别名）；`ctx.use` 在更早版本不存在。网关在运行时做特性探测，有 `ctx.use` 时优先使用，否则回退 `ctx.plugin`。
+- 上述迁移是兼容改造，不另开 ADR；支持范围改为 `engines.dsh: >=0.1.5-rc.2`（不设上界），旧版本线的 cookie 回退路径仍保留。

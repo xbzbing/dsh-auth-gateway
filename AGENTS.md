@@ -13,7 +13,7 @@ lib/
   gateway-panel-api.js 设置面板 API（/login-api/*，含 cookieSecure 运行时覆盖）
   forward.js    HTTP/WS 转发管道：Host/Origin 回环改写、upgrade 双向管道、lanAddresses
   upstream-auth.js 上游 BrowserAuth cookie 铸造（credentials record 读密钥 + 缓存；dsh <= 0.2.2 回退路径）
-  upstream-provider.js 上游官方认证提供者（dsh >= 0.2.3：connection.authentication + 进程内随机凭据请求头，见 docs/adr/0001）
+  upstream-provider.js 上游官方认证提供者（dsh >= 0.2.3：connection:authentication，旧版回退 connection.authentication；进程内随机凭据请求头，见 docs/adr/0001）
   rate-limit.js 三层防爆破状态机（全局限流 / 按地址锁定 / OTP 窗口）
   auth.js       会话表（256-bit token）+ Cookie 编解码；持久化开关/冻结与吊销语义（签发 best-effort、吊销 strict）
   audit-log.js  审计日志文件 sink（JSONL，$DSH_HOME/auth-gateway/log/audit.log，按天轮转、保留 90 天）

@@ -13,7 +13,7 @@ host (zero build, node:crypto / node:http)
 ├── lib/gateway-panel-api.js # Settings-panel API (/login-api/*: settings, session probe, cookie-secure runtime override, version)
 ├── lib/forward.js    # HTTP/WS forwarding plumbing (loopback Host/Origin rewrite, upgrade piping, lanAddresses)
 ├── lib/upstream-auth.js # dsh 0.1.2–0.2.2 upstream browser-auth bridge (secret via the credentials service, minted loopback-hop cookie; record-late fast retry / background probing and rotation re-mint)
-├── lib/upstream-provider.js # dsh ≥ 0.2.3 official upstream authentication provider (connection.authentication registration, gateway owner Peer, per-process random credential header; see ../adr/0001)
+├── lib/upstream-provider.js # dsh ≥ 0.2.3 official upstream authentication provider (connection:authentication registration, legacy connection.authentication fallback; gateway owner Peer, per-process random credential header; see ../adr/0001)
 ├── lib/auth.js       # Session table & cookies: 256-bit tokens, onboarding/OTP state flags, revocation on password change; optionally takes a persistence half (best-effort writes, strict/fail-closed revocations)
 ├── lib/session-store.js # Optional session-table persistence (OFF by default): sessions.json, AES-256-GCM sealed, 0600 atomic write, password/OTP fingerprint binding (a mismatch discards the whole table), load failures degrade to an empty table
 ├── lib/rate-limit.js # Three-layer brute-force state machine (global window / per-address lockout / OTP window)

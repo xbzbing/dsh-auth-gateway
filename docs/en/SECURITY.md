@@ -114,9 +114,9 @@ Starting with dsh 0.1.2, the internal webserver itself enforces BrowserAuth: the
 
 #### dsh ≥ 0.2.3-alpha.1: the official authentication provider
 
-dsh 0.2.3 adds an authentication provider registry to Connection, `connection.authentication`; the official Token and remote-connection plugins both sign in through it. When the gateway finds the registry at startup:
+dsh 0.2.3 adds an authentication provider registry to Connection (from dsh 0.4.0 its service key is `connection:authentication`; older releases use `connection.authentication`); the official Token and remote-connection plugins both sign in through it. When the gateway finds the registry at startup:
 
-- **It registers its own provider** from a child plugin that injects `connection` and `connection.authentication`, and creates a gateway-owned owner Peer with `connection.createPeer({ principal: { kind: 'owner' } })`. Unloading the gateway withdraws the provider and the Peer with the child plugin;
+- **It registers its own provider** from a child plugin that injects `connection` and the detected registry key (`connection:authentication`, or the legacy `connection.authentication`), and creates a gateway-owned owner Peer with `connection.createPeer({ principal: { kind: 'owner' } })`. Unloading the gateway withdraws the provider and the Peer with the child plugin;
 - **Per-process random credential**: 32 random bytes generated on every plugin activation (including reloads), kept in memory only. Forwards that passed the password/OTP gate (HTTP and WS upgrades) carry the `x-dsh-auth-gateway-credential` header; the provider recognizes it with a constant-time comparison and returns the gateway's Peer;
 - **No forgery**: every forward first deletes any browser-supplied header of that name; anonymous forwards (public assets, `publicPaths`) carry no credential;
 - **No dsh secret is read**: `client-connection/browser-session` is not read and no dsh-format cookie is minted, so the gateway no longer depends on the Token package's private cookie format.

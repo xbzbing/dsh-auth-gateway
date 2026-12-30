@@ -87,7 +87,7 @@ export function Icon({ name, size = 16, color = 'currentColor', style }) {
 }
 
 /** dsh-styled button (design tokens, hover handled inline). */
-export function Button({ variant = 'primary', disabled, onClick, children, full, style }) {
+export function Button({ variant = 'primary', disabled, onClick, children, full, style, autoFocus }) {
   const kinds = {
     primary: { background: T.primaryFill, color: T.primaryForeground, hover: T.primaryHover },
     ghost: { background: 'transparent', color: T.textPrimary, hover: T.hover },
@@ -100,6 +100,7 @@ export function Button({ variant = 'primary', disabled, onClick, children, full,
     <button
       type="button"
       disabled={disabled}
+      autoFocus={autoFocus}
       onClick={onClick}
       onMouseEnter={(e) => { if (!disabled) e.currentTarget.style.background = k.hover }}
       onMouseLeave={(e) => { if (!disabled) e.currentTarget.style.background = k.background }}

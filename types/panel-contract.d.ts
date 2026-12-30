@@ -30,6 +30,9 @@ export type CookieSecureSource = 'deployment' | 'panel'
 /** Where the effective session-persistence decision comes from. */
 export type SessionPersistenceSource = 'deployment' | 'panel'
 
+/** Where the effective session-cookie name comes from. */
+export type CookieNameSource = 'deployment' | 'panel'
+
 /**
  * The plugin's own block inside `config`. Index-signature'd because the body
  * spreads the whole resolved OTP config (issuer, period, window, …); the
@@ -47,6 +50,12 @@ export interface PanelPluginConfig {
   cookieSecure?: CookieSecureMode
   /** Where {@link cookieSecure} comes from. */
   cookieSecureSource?: CookieSecureSource
+  /** Effective session-cookie name (panel override beats the config). */
+  cookieName?: string
+  /** Where {@link cookieName} comes from. */
+  cookieNameSource?: CookieNameSource
+  /** The deployment-config value, used when restoring that value. */
+  cookieNameDeployment?: string
   /** Effective session-persistence decision (panel override beats the config). */
   sessionPersistence?: boolean
   /** Where {@link sessionPersistence} comes from. */
@@ -98,4 +107,17 @@ export interface PanelSessionPersistenceBody {
    *  `too-many-attempts`, `storage-unavailable`, `storage-failed`). */
   error?: string
   retryAfterSeconds?: number
+}
+
+/** Body of `POST /login-api/cookie-name`. */
+export interface PanelCookieNameBody {
+  ok: boolean
+  cookieName?: string
+  cookieNameSource?: CookieNameSource
+  cookieNameDeployment?: string
+  /** True only when the effective name changed and every session was revoked. */
+  changed?: boolean
+  /** Machine code on failure (`invalid-cookie-name`, `change-in-progress`,
+   *  `rate-limited`, `storage-unavailable`, `storage-failed`, `epoch-unavailable`, `session-revoke-failed`). */
+  error?: string
 }

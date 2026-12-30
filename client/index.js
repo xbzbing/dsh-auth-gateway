@@ -29,7 +29,7 @@ window.__ModuleLoader__.load({
 		  inject: () => inject
 		});
 		module.exports = __toCommonJS(index_exports);
-		var import_react2 = require("react");
+		var import_react3 = require("react");
 		var import_dsh_client_ui_slots = require("@deepseek-ai/dsh-client-ui-slots");
 
 		// client/src/update-notice.js
@@ -77,6 +77,23 @@ window.__ModuleLoader__.load({
 		}
 		function cookieSecureEffective(state) {
 		  return state === "auto-https" || state === "forced-https";
+		}
+
+		// client/src/cookie-name.js
+		var COOKIE_NAME_PATTERN = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
+		function isValidCookieName(name) {
+		  return typeof name === "string" && name.length > 0 && name.length <= 128 && COOKIE_NAME_PATTERN.test(name) && !/^__(?:host|secure|http)-/i.test(name);
+		}
+		function cookieNameChangeAction({ reset = false, saving, source, current, deployment, draft }) {
+		  if (saving) return { kind: "ignore" };
+		  if (reset) {
+		    if (source !== "panel") return { kind: "ignore" };
+		    if (deployment === current) return { kind: "submit", name: deployment, reset: true };
+		    return { kind: "confirm", name: deployment, reset: true };
+		  }
+		  if (draft === current) return { kind: "ignore" };
+		  if (!isValidCookieName(draft)) return { kind: "invalid" };
+		  return { kind: "confirm", name: draft, reset: false };
 		}
 
 		// client/src/locales.js
@@ -139,6 +156,39 @@ window.__ModuleLoader__.load({
 		  "cookie.edit.failed.network": "\u7F51\u7EDC\u9519\u8BEF\uFF0C\u672A\u4FDD\u5B58",
 		  "cookie.save.warn.force-on-http": "\u5F53\u524D\u5165\u53E3\u975E TLS\uFF1A\u5F3A\u5236\u5F00\u542F\u540E\uFF0C\u7ECF\u6B64\u660E\u6587\u5165\u53E3\u767B\u5F55\u5C06\u7ACB\u5373\u5931\u6548\uFF08\u6D4F\u89C8\u5668\u62D2\u7EDD\u4FDD\u5B58 Secure Cookie\uFF09\u3002\u8BF7\u6539\u7528 HTTPS \u5165\u53E3\u8BBE\u7F6E\uFF0C\u6216\u5148\u4E3A\u7F51\u5173\u524D\u7F6E TLS\uFF08\u53CD\u5411\u4EE3\u7406\u9700\u900F\u4F20 X-Forwarded-Proto: https\uFF09\u3002",
 		  "cookie.save.note.secure-leftover": "\u63D0\u793A\uFF1A\u82E5\u6D4F\u89C8\u5668\u6B64\u524D\u7ECF HTTPS \u8BBF\u95EE\u8FC7\u672C\u7F51\u5173\uFF0C\u4ECD\u4FDD\u7559\u7740\u5E26 Secure \u7684\u65E7\u4F1A\u8BDD Cookie\u2014\u2014\u672C\u660E\u6587\u5165\u53E3\u65E0\u6CD5\u8986\u76D6\u5B83\u3002\u8BF7\u6539\u7528 HTTPS \u5165\u53E3\u91CD\u65B0\u6267\u884C\u6B64\u64CD\u4F5C\uFF0C\u6216\u5728\u6D4F\u89C8\u5668\u4E2D\u6E05\u9664\u672C\u7AD9\u70B9 Cookie\u3002",
+		  "cookieName.title": "\u4F1A\u8BDD Cookie \u540D\u79F0",
+		  "cookieName.desc": "\u540C\u4E00\u4E3B\u673A\u540D\u4E0B\u7684\u591A\u4E2A\u72EC\u7ACB\u7F51\u5173\u5E94\u4F7F\u7528\u4E0D\u540C\u7684\u540D\u79F0\uFF0C\u907F\u514D\u6D4F\u89C8\u5668\u91CC\u5404\u5B9E\u4F8B\u7684\u767B\u5F55\u6001\u4E92\u76F8\u8986\u76D6\u3002\u9ED8\u8BA4\u540D\u79F0\u4E3A dsh_auth\u3002",
+		  "cookieName.label": "Cookie \u540D\u79F0",
+		  "cookieName.current": "\u5F53\u524D\u540D\u79F0\uFF1A{name}",
+		  "cookieName.rules": "1\u2013128 \u4E2A RFC 6265 token \u5B57\u7B26\uFF0C\u533A\u5206\u5927\u5C0F\u5199\uFF1B\u4E0D\u80FD\u4EE5 __Host-\u3001__Secure- \u6216 __Http- \u5F00\u5934\u3002",
+		  "cookieName.source.panelShort": "\u9762\u677F\u8BBE\u7F6E",
+		  "cookieName.source.deploymentShort": "\u90E8\u7F72\u914D\u7F6E",
+		  "cookieName.source.panel": "\u6765\u6E90\uFF1A\u9762\u677F\u8BBE\u7F6E\uFF08\u5DF2\u6301\u4E45\u5316\uFF0C\u4F18\u5148\u4E8E\u90E8\u7F72\u914D\u7F6E\uFF09",
+		  "cookieName.source.deployment": "\u6765\u6E90\uFF1A\u90E8\u7F72\u914D\u7F6E\uFF08cookieName: {name}\uFF09",
+		  "cookieName.save": "\u66F4\u6539\u540D\u79F0",
+		  "cookieName.saving": "\u66F4\u6539\u4E2D...",
+		  "cookieName.reset": "\u6062\u590D\u4E3A\u90E8\u7F72\u914D\u7F6E",
+		  "cookieName.restored": "\u5DF2\u6062\u590D\u4E3A\u90E8\u7F72\u914D\u7F6E",
+		  "cookieName.saved": "\u5DF2\u4FDD\u5B58\uFF08\u540D\u79F0\u672A\u53D8\u5316\uFF0C\u65E0\u9700\u91CD\u65B0\u767B\u5F55\uFF09",
+		  "cookieName.status.relogin": "\u4F1A\u8BDD Cookie \u540D\u79F0\u5DF2\u66F4\u6539\uFF0C\u6240\u6709\u8BBE\u5907\u5DF2\u9000\u51FA\u767B\u5F55\uFF0C\u6B63\u5728\u524D\u5F80\u767B\u5F55\u9875\u2026",
+		  "cookieName.failed.invalid-cookie-name": "\u540D\u79F0\u65E0\u6548\uFF1A\u8BF7\u4F7F\u7528 1\u2013128 \u4E2A RFC 6265 token \u5B57\u7B26\uFF0C\u4E14\u4E0D\u8981\u4F7F\u7528 __Host-\u3001__Secure-\u3001__Http- \u524D\u7F00\u3002",
+		  "cookieName.failed.change-in-progress": "\u53E6\u4E00\u4E2A\u540D\u79F0\u53D8\u66F4\u6B63\u5728\u8FDB\u884C\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002",
+		  "cookieName.failed.rate-limited": "\u64CD\u4F5C\u8FC7\u4E8E\u9891\u7E41\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5",
+		  "cookieName.failed.storage-unavailable": "\u5F53\u524D\u90E8\u7F72\u4E0D\u652F\u6301\u9762\u677F\u4FEE\u6539\uFF08\u51ED\u636E\u8BB0\u5F55\u670D\u52A1\u4E0D\u53EF\u7528\uFF09",
+		  "cookieName.failed.storage-failed": "\u4FDD\u5B58\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5",
+		  "cookieName.failed.network": "\u7F51\u7EDC\u9519\u8BEF\uFF0C\u672A\u4FDD\u5B58",
+		  "cookieName.failed.unauthenticated": "\u767B\u5F55\u72B6\u6001\u5DF2\u5931\u6548\uFF0C\u8BF7\u91CD\u65B0\u767B\u5F55",
+		  "cookieName.failed.otp-required": "\u8BF7\u5148\u5B8C\u6210 OTP \u9A8C\u8BC1",
+		  "cookieName.failed.onboarding-required": "\u8BF7\u5148\u5B8C\u6210\u5F15\u5BFC\u6D41\u7A0B",
+		  "cookieName.failed.session-revoke-failed": "\u540D\u79F0\u5DF2\u66F4\u6539\uFF0C\u4F46\u4F1A\u8BDD\u540A\u9500\u672A\u80FD\u6301\u4E45\u5316\uFF1A\u65E7\u7968\u636E\u53EF\u80FD\u4ECD\u5728\u78C1\u76D8\u4E0A\u3002\u8BF7\u91CD\u65B0\u767B\u5F55\uFF1B\u82E5\u95EE\u9898\u6301\u7EED\uFF0C\u8BF7\u5220\u9664 $DSH_HOME/auth-gateway/sessions.json \u540E\u91CD\u8BD5\u3002",
+		  "cookieName.failed.epoch-unavailable": "Cookie \u540D\u79F0\u4EE3\u9645\u8BB0\u5F55\u4E0D\u53EF\u7528\uFF0C\u65E0\u6CD5\u5B89\u5168\u6539\u540D\u3002\u8BF7\u4FEE\u590D\u6216\u5220\u9664 dsh-auth-gateway/cookie-name \u51ED\u636E\u8BB0\u5F55\uFF0C\u5E76\u5220\u9664 $DSH_HOME/auth-gateway/sessions.json \u540E\u91CD\u542F\u7F51\u5173\u3002",
+		  "cookieName.dialog.title": "\u66F4\u6539\u4F1A\u8BDD Cookie \u540D\u79F0",
+		  "cookieName.dialog.resetTitle": "\u6062\u590D\u90E8\u7F72\u914D\u7F6E\u7684\u4F1A\u8BDD Cookie \u540D\u79F0",
+		  "cookieName.dialog.body": "\u5C06\u4F1A\u8BDD Cookie \u540D\u79F0\u4ECE {from} \u6539\u4E3A {to}\u3002",
+		  "cookieName.dialog.consequence": "\u66F4\u6539\u540E\uFF0C\u6240\u6709\u5DF2\u767B\u5F55\u6B64\u7F51\u5173\u7684\u8BBE\u5907\uFF08\u5305\u62EC\u5F53\u524D\u8BBE\u5907\uFF09\u90FD\u9700\u8981\u91CD\u65B0\u767B\u5F55\u3002",
+		  "cookieName.dialog.confirm": "\u66F4\u6539\u5E76\u91CD\u65B0\u767B\u5F55",
+		  "cookieName.dialog.confirmReset": "\u6062\u590D\u5E76\u91CD\u65B0\u767B\u5F55",
+		  "cookieName.dialog.saving": "\u6B63\u5728\u66F4\u6539...",
 		  "persist.title": "\u4F1A\u8BDD\u6301\u4E45\u5316",
 		  "persist.pill.on": "\u5DF2\u5F00\u542F",
 		  "persist.pill.off": "\u672A\u5F00\u542F",
@@ -272,6 +322,39 @@ window.__ModuleLoader__.load({
 		  "cookie.edit.failed.network": "Network error \u2014 not saved",
 		  "cookie.save.warn.force-on-http": "This entry is not TLS: forcing Secure on breaks logins over this plaintext entry (browsers refuse to store Secure cookies). Use an HTTPS entry instead, or front the gateway with TLS (a reverse proxy must forward X-Forwarded-Proto: https).",
 		  "cookie.save.note.secure-leftover": "Note: if this browser previously reached the gateway over HTTPS, a Secure session cookie may still be stored \u2014 a plaintext entry cannot overwrite it. Repeat this change from an HTTPS entry, or clear this site's cookies in the browser.",
+		  "cookieName.title": "Session cookie name",
+		  "cookieName.desc": "Independent gateways on the same hostname need different names so their browser sessions do not overwrite each other. The default is dsh_auth.",
+		  "cookieName.label": "Cookie name",
+		  "cookieName.current": "Current name: {name}",
+		  "cookieName.rules": "1\u2013128 RFC 6265 token characters, case-sensitive. Names cannot start with __Host-, __Secure- or __Http-.",
+		  "cookieName.source.panelShort": "Panel setting",
+		  "cookieName.source.deploymentShort": "Deployment config",
+		  "cookieName.source.panel": "Source: panel setting (persisted, takes precedence over the deployment config)",
+		  "cookieName.source.deployment": "Source: deployment config (cookieName: {name})",
+		  "cookieName.save": "Change name",
+		  "cookieName.saving": "Changing...",
+		  "cookieName.reset": "Restore deployment config",
+		  "cookieName.restored": "Restored to the deployment config",
+		  "cookieName.saved": "Saved (name unchanged \u2014 no need to sign in again)",
+		  "cookieName.status.relogin": "Session cookie name changed. Every device was signed out; taking you to the login page...",
+		  "cookieName.failed.invalid-cookie-name": "Invalid name: use 1\u2013128 RFC 6265 token characters and do not start with __Host-, __Secure- or __Http-.",
+		  "cookieName.failed.change-in-progress": "Another name change is in progress \u2014 try again shortly.",
+		  "cookieName.failed.rate-limited": "Too many attempts \u2014 try again later",
+		  "cookieName.failed.storage-unavailable": "This deployment cannot store panel changes (credential-record service unavailable)",
+		  "cookieName.failed.storage-failed": "Save failed \u2014 retry later",
+		  "cookieName.failed.network": "Network error \u2014 not saved",
+		  "cookieName.failed.unauthenticated": "Your session has expired \u2014 sign in again",
+		  "cookieName.failed.otp-required": "Complete OTP verification first",
+		  "cookieName.failed.onboarding-required": "Finish onboarding first",
+		  "cookieName.failed.session-revoke-failed": "The name changed, but the session revocation could not be persisted: old tickets may still be on disk. Sign in again; if this persists, delete $DSH_HOME/auth-gateway/sessions.json and retry.",
+		  "cookieName.failed.epoch-unavailable": "The cookie-name epoch record is unavailable, so renaming is unsafe. Repair or delete the dsh-auth-gateway/cookie-name credential record, delete $DSH_HOME/auth-gateway/sessions.json, and restart the gateway.",
+		  "cookieName.dialog.title": "Change the session cookie name",
+		  "cookieName.dialog.resetTitle": "Restore the deployment cookie name",
+		  "cookieName.dialog.body": "Change the session cookie name from {from} to {to}.",
+		  "cookieName.dialog.consequence": "After this change, every device signed in to this gateway \u2014 including this one \u2014 must sign in again.",
+		  "cookieName.dialog.confirm": "Change and sign in again",
+		  "cookieName.dialog.confirmReset": "Restore and sign in again",
+		  "cookieName.dialog.saving": "Changing...",
 		  "persist.title": "Session persistence",
 		  "persist.pill.on": "On",
 		  "persist.pill.off": "Off",
@@ -536,7 +619,7 @@ window.__ModuleLoader__.load({
 		    }
 		  );
 		}
-		function Button({ variant = "primary", disabled, onClick, children, full, style }) {
+		function Button({ variant = "primary", disabled, onClick, children, full, style, autoFocus }) {
 		  const kinds = {
 		    primary: { background: T.primaryFill, color: T.primaryForeground, hover: T.primaryHover },
 		    ghost: { background: "transparent", color: T.textPrimary, hover: T.hover },
@@ -550,6 +633,7 @@ window.__ModuleLoader__.load({
 		    {
 		      type: "button",
 		      disabled,
+		      autoFocus,
 		      onClick,
 		      onMouseEnter: (e) => {
 		        if (!disabled) e.currentTarget.style.background = k.hover;
@@ -913,25 +997,232 @@ window.__ModuleLoader__.load({
 		  ] });
 		}
 
-		// client/src/session-persistence-card.jsx
+		// client/src/cookie-name-card.jsx
 		var import_jsx_runtime6 = require("react/jsx-runtime");
-		function SessionPersistenceCard({ t, enabled, source, saving, hint, onToggle }) {
+		function CookieNameCard({
+		  t,
+		  name,
+		  deploymentName,
+		  source,
+		  draft,
+		  saving,
+		  hint,
+		  onChange,
+		  onSave,
+		  onReset
+		}) {
 		  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { style: CARD, children: [
 		    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { style: CARD_HEAD, children: [
 		      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Icon, { name: "session", size: 16, color: T.textSecondary }),
-		      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { style: CARD_TITLE, children: t("persist.title") }),
-		      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Pill, { tone: enabled ? "success" : "neutral", children: enabled ? t("persist.pill.on") : t("persist.pill.off") })
+		      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { style: CARD_TITLE, children: t("cookieName.title") }),
+		      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Pill, { tone: source === "panel" ? "success" : "neutral", children: source === "panel" ? t("cookieName.source.panelShort") : t("cookieName.source.deploymentShort") })
 		    ] }),
-		    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { style: DESC, children: t("persist.desc") }),
-		    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { style: CALLOUT, children: [
-		      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Icon, { name: "alert", size: 16, color: T.danger, style: { marginTop: "2px" } }),
-		      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { style: { ...DESC_FLUSH, color: T.textSecondary }, children: t("persist.risk") })
+		    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { style: DESC, children: t("cookieName.desc") }),
+		    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { style: { margin: "0 0 10px", fontSize: "12px", lineHeight: "18px", color: T.textTertiary }, children: [
+		      t("cookieName.current", { name }),
+		      " \xB7 ",
+		      source === "panel" ? t("cookieName.source.panel") : t("cookieName.source.deployment", { name: deploymentName })
 		    ] }),
-		    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { style: { ...META_ROW, marginTop: "10px" }, children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: source === "panel" ? t("persist.source.panel") : t("persist.source.deployment") }) }),
-		    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { style: DIVIDER }),
-		    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { style: TOGGLE_ROW, children: [
-		      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { style: { fontSize: "13px", lineHeight: "20px", color: T.textPrimary }, children: t("persist.toggle.label") }),
-		      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+		    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("label", { htmlFor: "dsh-auth-gateway-cookie-name-input", style: {
+		      display: "block",
+		      marginBottom: "6px",
+		      fontSize: "12px",
+		      lineHeight: "18px",
+		      fontWeight: 500,
+		      color: T.textSecondary
+		    }, children: t("cookieName.label") }),
+		    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { style: { maxWidth: "360px" }, children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+		      "input",
+		      {
+		        id: "dsh-auth-gateway-cookie-name-input",
+		        type: "text",
+		        value: draft,
+		        maxLength: 128,
+		        autoComplete: "off",
+		        spellCheck: false,
+		        disabled: saving,
+		        onChange: (event) => onChange(event.target.value),
+		        onKeyDown: (event) => {
+		          if (event.key === "Enter") onSave();
+		        },
+		        style: INPUT,
+		        ...focusProps
+		      }
+		    ) }),
+		    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { style: { margin: "6px 0 0", fontSize: "12px", lineHeight: "18px", color: T.textTertiary }, children: t("cookieName.rules") }),
+		    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { style: { marginTop: "10px", display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap" }, children: [
+		      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Button, { variant: "primary", onClick: onSave, disabled: saving || draft === name, children: saving ? t("cookieName.saving") : t("cookieName.save") }),
+		      source === "panel" && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Button, { variant: "outline", onClick: onReset, disabled: saving, children: t("cookieName.reset") }),
+		      hint !== null && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { role: "status", style: { fontSize: "12px", lineHeight: "18px", color: hint.tone === "warn" ? T.danger : T.textSecondary }, children: hint.text })
+		    ] })
+		  ] });
+		}
+
+		// client/src/cookie-name-dialog.jsx
+		var import_react = require("react");
+		var import_jsx_runtime7 = require("react/jsx-runtime");
+		function CookieNameDialog({
+		  t,
+		  currentName,
+		  targetName,
+		  reset,
+		  saving,
+		  hint,
+		  onConfirm,
+		  onCancel
+		}) {
+		  const panelRef = (0, import_react.useRef)(null);
+		  (0, import_react.useEffect)(() => {
+		    const focusables = () => {
+		      const panel = panelRef.current;
+		      if (panel === null) return [];
+		      return [...panel.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter((element) => !element.disabled && element.offsetParent !== null);
+		    };
+		    const claim = (event) => {
+		      event.preventDefault();
+		      event.stopImmediatePropagation();
+		    };
+		    const onKey = (event) => {
+		      if (event.key === "Escape") {
+		        claim(event);
+		        if (!saving) onCancel();
+		        return;
+		      }
+		      if (event.key !== "Tab") return;
+		      const panel = panelRef.current;
+		      const items = focusables();
+		      if (panel === null) return;
+		      if (items.length === 0) {
+		        claim(event);
+		        return;
+		      }
+		      const first = items[0];
+		      const last = items[items.length - 1];
+		      const active = document.activeElement;
+		      if (!panel.contains(active)) {
+		        claim(event);
+		        first.focus();
+		        return;
+		      }
+		      if (!event.shiftKey && active === last) {
+		        claim(event);
+		        first.focus();
+		      } else if (event.shiftKey && active === first) {
+		        claim(event);
+		        last.focus();
+		      }
+		    };
+		    document.addEventListener("keydown", onKey, true);
+		    return () => document.removeEventListener("keydown", onKey, true);
+		  }, [onCancel, saving]);
+		  const titleId = "dsh-auth-gateway-cookie-name-dialog-title";
+		  return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
+		    "div",
+		    {
+		      role: "presentation",
+		      style: {
+		        position: "fixed",
+		        inset: 0,
+		        zIndex: 1e3,
+		        display: "flex",
+		        alignItems: "center",
+		        justifyContent: "center",
+		        padding: "24px"
+		      },
+		      onClick: saving ? void 0 : onCancel,
+		      children: [
+		        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { style: { position: "absolute", inset: 0, background: T.mask1, backdropFilter: T.maskBlur } }),
+		        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
+		          "div",
+		          {
+		            ref: panelRef,
+		            role: "dialog",
+		            "aria-modal": "true",
+		            "aria-labelledby": titleId,
+		            style: {
+		              position: "relative",
+		              boxSizing: "border-box",
+		              background: T.bg2,
+		              borderRadius: "24px",
+		              boxShadow: T.shadow3,
+		              border: `1px solid ${T.border}`,
+		              width: "min(420px, 100%)",
+		              maxHeight: "calc(100vh - 48px)",
+		              overflow: "auto"
+		            },
+		            onClick: (event) => event.stopPropagation(),
+		            children: [
+		              /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", padding: "20px 24px 4px" }, children: [
+		                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("h3", { id: titleId, style: { margin: 0, fontSize: "16px", lineHeight: "24px", fontWeight: 500, color: T.textPrimary }, children: reset ? t("cookieName.dialog.resetTitle") : t("cookieName.dialog.title") }),
+		                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+		                  Button,
+		                  {
+		                    variant: "ghost",
+		                    onClick: onCancel,
+		                    disabled: saving,
+		                    style: { height: "28px", width: "28px", padding: 0, borderRadius: "8px" },
+		                    children: "\u2715"
+		                  }
+		                )
+		              ] }),
+		              /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { style: { padding: "0 24px" }, children: [
+		                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { style: { ...DESC, margin: "8px 0 12px" }, children: t("cookieName.dialog.body", { from: currentName, to: targetName }) }),
+		                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { style: {
+		                  margin: "0 0 16px",
+		                  padding: "10px 12px",
+		                  borderRadius: "10px",
+		                  background: T.bg1,
+		                  border: `1px solid ${T.border}`,
+		                  fontSize: "13px",
+		                  lineHeight: "20px",
+		                  color: T.textSecondary
+		                }, children: t("cookieName.dialog.consequence") }),
+		                hint !== null && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+		                  "p",
+		                  {
+		                    role: "status",
+		                    "aria-live": "polite",
+		                    style: {
+		                      margin: "0 0 12px",
+		                      fontSize: "13px",
+		                      lineHeight: "20px",
+		                      color: hint.tone === "warn" ? T.danger : T.textSecondary
+		                    },
+		                    children: hint.text
+		                  }
+		                )
+		              ] }),
+		              /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { style: { display: "flex", justifyContent: "flex-end", gap: "8px", padding: "0 24px 24px", marginTop: "20px" }, children: [
+		                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Button, { variant: "outline", onClick: onCancel, disabled: saving, autoFocus: true, children: t("dialog.cancel") }),
+		                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Button, { variant: "primary", onClick: onConfirm, disabled: saving, children: saving ? t("cookieName.dialog.saving") : reset ? t("cookieName.dialog.confirmReset") : t("cookieName.dialog.confirm") })
+		              ] })
+		            ]
+		          }
+		        )
+		      ]
+		    }
+		  );
+		}
+
+		// client/src/session-persistence-card.jsx
+		var import_jsx_runtime8 = require("react/jsx-runtime");
+		function SessionPersistenceCard({ t, enabled, source, saving, hint, onToggle }) {
+		  return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { style: CARD, children: [
+		    /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { style: CARD_HEAD, children: [
+		      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Icon, { name: "session", size: 16, color: T.textSecondary }),
+		      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { style: CARD_TITLE, children: t("persist.title") }),
+		      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Pill, { tone: enabled ? "success" : "neutral", children: enabled ? t("persist.pill.on") : t("persist.pill.off") })
+		    ] }),
+		    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { style: DESC, children: t("persist.desc") }),
+		    /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { style: CALLOUT, children: [
+		      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Icon, { name: "alert", size: 16, color: T.danger, style: { marginTop: "2px" } }),
+		      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { style: { ...DESC_FLUSH, color: T.textSecondary }, children: t("persist.risk") })
+		    ] }),
+		    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { style: { ...META_ROW, marginTop: "10px" }, children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { children: source === "panel" ? t("persist.source.panel") : t("persist.source.deployment") }) }),
+		    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { style: DIVIDER }),
+		    /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { style: TOGGLE_ROW, children: [
+		      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { style: { fontSize: "13px", lineHeight: "20px", color: T.textPrimary }, children: t("persist.toggle.label") }),
+		      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
 		        Switch,
 		        {
 		          checked: enabled,
@@ -941,10 +1232,10 @@ window.__ModuleLoader__.load({
 		        }
 		      )
 		    ] }),
-		    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { style: { ...DESC_FLUSH, marginTop: "8px", color: T.textTertiary, fontSize: "12px", lineHeight: "18px" }, children: t("persist.toggle.hint") }),
+		    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { style: { ...DESC_FLUSH, marginTop: "8px", color: T.textTertiary, fontSize: "12px", lineHeight: "18px" }, children: t("persist.toggle.hint") }),
 		    hint !== null && // A live region: a save result (or a refusal) must reach a screen
 		    // reader, not just the eye — the colour alone carries no meaning.
-		    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+		    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
 		      "p",
 		      {
 		        role: "status",
@@ -961,8 +1252,8 @@ window.__ModuleLoader__.load({
 		}
 
 		// client/src/session-persistence-dialog.jsx
-		var import_react = require("react");
-		var import_jsx_runtime7 = require("react/jsx-runtime");
+		var import_react2 = require("react");
+		var import_jsx_runtime9 = require("react/jsx-runtime");
 		function SessionPersistenceDialog({
 		  t,
 		  target,
@@ -973,8 +1264,8 @@ window.__ModuleLoader__.load({
 		  onConfirm,
 		  onCancel
 		}) {
-		  const panelRef = (0, import_react.useRef)(null);
-		  (0, import_react.useEffect)(() => {
+		  const panelRef = (0, import_react2.useRef)(null);
+		  (0, import_react2.useEffect)(() => {
 		    const focusables = () => {
 		      const panel = panelRef.current;
 		      if (panel === null) return [];
@@ -1014,7 +1305,7 @@ window.__ModuleLoader__.load({
 		    return () => document.removeEventListener("keydown", onKey, true);
 		  }, [onCancel, saving]);
 		  const titleId = "dsh-auth-gateway-persist-dialog-title";
-		  return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
+		  return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
 		    "div",
 		    {
 		      role: "presentation",
@@ -1029,8 +1320,8 @@ window.__ModuleLoader__.load({
 		      },
 		      onClick: saving ? void 0 : onCancel,
 		      children: [
-		        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { style: { position: "absolute", inset: 0, background: T.mask1, backdropFilter: T.maskBlur } }),
-		        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
+		        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { style: { position: "absolute", inset: 0, background: T.mask1, backdropFilter: T.maskBlur } }),
+		        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
 		          "div",
 		          {
 		            ref: panelRef,
@@ -1050,9 +1341,9 @@ window.__ModuleLoader__.load({
 		            },
 		            onClick: (event) => event.stopPropagation(),
 		            children: [
-		              /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", padding: "20px 24px 4px" }, children: [
-		                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("h3", { id: titleId, style: { margin: 0, fontSize: "16px", lineHeight: "24px", fontWeight: 500, color: T.textPrimary }, children: target ? t("persist.dialog.onTitle") : t("persist.dialog.offTitle") }),
-		                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+		              /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", padding: "20px 24px 4px" }, children: [
+		                /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("h3", { id: titleId, style: { margin: 0, fontSize: "16px", lineHeight: "24px", fontWeight: 500, color: T.textPrimary }, children: target ? t("persist.dialog.onTitle") : t("persist.dialog.offTitle") }),
+		                /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
 		                  Button,
 		                  {
 		                    variant: "ghost",
@@ -1063,10 +1354,10 @@ window.__ModuleLoader__.load({
 		                  }
 		                )
 		              ] }),
-		              /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { style: { padding: "0 24px" }, children: [
-		                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { style: { ...DESC, margin: "8px 0 16px" }, children: target ? t("persist.dialog.onBody") : t("persist.dialog.offBody") }),
-		                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("label", { htmlFor: "dsh-auth-gateway-persist-dialog-password", style: FIELD_LABEL, children: t("persist.confirm.label") }),
-		                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+		              /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { style: { padding: "0 24px" }, children: [
+		                /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { style: { ...DESC, margin: "8px 0 16px" }, children: target ? t("persist.dialog.onBody") : t("persist.dialog.offBody") }),
+		                /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("label", { htmlFor: "dsh-auth-gateway-persist-dialog-password", style: FIELD_LABEL, children: t("persist.confirm.label") }),
+		                /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
 		                  "input",
 		                  {
 		                    id: "dsh-auth-gateway-persist-dialog-password",
@@ -1083,7 +1374,7 @@ window.__ModuleLoader__.load({
 		                    }
 		                  }
 		                ),
-		                hint !== null && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+		                hint !== null && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
 		                  "p",
 		                  {
 		                    role: "status",
@@ -1098,9 +1389,9 @@ window.__ModuleLoader__.load({
 		                  }
 		                )
 		              ] }),
-		              /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { style: { display: "flex", justifyContent: "flex-end", gap: "8px", padding: "0 24px 24px", marginTop: "20px" }, children: [
-		                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Button, { variant: "outline", onClick: onCancel, disabled: saving, children: t("dialog.cancel") }),
-		                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Button, { variant: "primary", onClick: onConfirm, disabled: saving || password.length === 0, children: saving ? t("persist.confirm.saving") : target ? t("persist.dialog.confirmOn") : t("persist.dialog.confirmOff") })
+		              /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { style: { display: "flex", justifyContent: "flex-end", gap: "8px", padding: "0 24px 24px", marginTop: "20px" }, children: [
+		                /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Button, { variant: "outline", onClick: onCancel, disabled: saving, children: t("dialog.cancel") }),
+		                /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Button, { variant: "primary", onClick: onConfirm, disabled: saving || password.length === 0, children: saving ? t("persist.confirm.saving") : target ? t("persist.dialog.confirmOn") : t("persist.dialog.confirmOff") })
 		              ] })
 		            ]
 		          }
@@ -1111,24 +1402,24 @@ window.__ModuleLoader__.load({
 		}
 
 		// client/src/about-card.jsx
-		var import_jsx_runtime8 = require("react/jsx-runtime");
+		var import_jsx_runtime10 = require("react/jsx-runtime");
 		function AboutCard({ t, versionInfo, notice, checkingUpdate, onCheck }) {
-		  return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { style: CARD, children: [
-		    /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { style: CARD_HEAD, children: [
-		      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Icon, { name: "info", size: 16, color: T.textSecondary }),
-		      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { style: CARD_TITLE, children: t("about.title") })
+		  return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { style: CARD, children: [
+		    /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { style: CARD_HEAD, children: [
+		      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Icon, { name: "info", size: 16, color: T.textSecondary }),
+		      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { style: CARD_TITLE, children: t("about.title") })
 		    ] }),
-		    versionInfo === null ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { style: DESC_FLUSH, children: t("about.checking") }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(import_jsx_runtime8.Fragment, { children: [
-		      /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { style: { display: "flex", flexWrap: "wrap", gap: "6px 20px", fontSize: "13px", lineHeight: "20px" }, children: [
-		        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { style: { color: T.textSecondary }, children: [
+		    versionInfo === null ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { style: DESC_FLUSH, children: t("about.checking") }) : /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(import_jsx_runtime10.Fragment, { children: [
+		      /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { style: { display: "flex", flexWrap: "wrap", gap: "6px 20px", fontSize: "13px", lineHeight: "20px" }, children: [
+		        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("span", { style: { color: T.textSecondary }, children: [
 		          t("about.version"),
 		          " ",
-		          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { style: { color: T.textPrimary, fontFamily: T.fontCode }, children: versionInfo.version === "" ? t("about.unknown") : "v" + versionInfo.version })
+		          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { style: { color: T.textPrimary, fontFamily: T.fontCode }, children: versionInfo.version === "" ? t("about.unknown") : "v" + versionInfo.version })
 		        ] }),
-		        versionInfo.repository !== "" && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { style: { color: T.textSecondary }, children: [
+		        versionInfo.repository !== "" && /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("span", { style: { color: T.textSecondary }, children: [
 		          t("about.repository"),
 		          " ",
-		          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+		          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
 		            "a",
 		            {
 		              href: versionInfo.repository,
@@ -1140,9 +1431,9 @@ window.__ModuleLoader__.load({
 		          )
 		        ] })
 		      ] }),
-		      /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { style: { marginTop: "12px", display: "flex", alignItems: "center", flexWrap: "wrap", gap: "12px" }, children: [
-		        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Button, { variant: "outline", onClick: onCheck, disabled: checkingUpdate, children: checkingUpdate ? t("about.checking") : t("about.check") }),
-		        !checkingUpdate && notice !== null && (notice.tone === "banner" ? /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { style: {
+		      /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { style: { marginTop: "12px", display: "flex", alignItems: "center", flexWrap: "wrap", gap: "12px" }, children: [
+		        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Button, { variant: "outline", onClick: onCheck, disabled: checkingUpdate, children: checkingUpdate ? t("about.checking") : t("about.check") }),
+		        !checkingUpdate && notice !== null && (notice.tone === "banner" ? /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { style: {
 		          padding: "10px 14px",
 		          borderRadius: "10px",
 		          fontSize: "13px",
@@ -1151,9 +1442,9 @@ window.__ModuleLoader__.load({
 		          color: T.success
 		        }, children: [
 		          notice.text,
-		          notice.href !== "" && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(import_jsx_runtime8.Fragment, { children: [
+		          notice.href !== "" && /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(import_jsx_runtime10.Fragment, { children: [
 		            " ",
-		            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+		            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
 		              "a",
 		              {
 		                href: notice.href,
@@ -1164,14 +1455,14 @@ window.__ModuleLoader__.load({
 		              }
 		            )
 		          ] })
-		        ] }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { style: DESC_FLUSH, children: notice.text }))
+		        ] }) : /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { style: DESC_FLUSH, children: notice.text }))
 		      ] })
 		    ] })
 		  ] });
 		}
 
 		// client/src/otp-setup-dialog.jsx
-		var import_jsx_runtime9 = require("react/jsx-runtime");
+		var import_jsx_runtime11 = require("react/jsx-runtime");
 		function OtpSetupDialog({
 		  t,
 		  digits,
@@ -1186,7 +1477,7 @@ window.__ModuleLoader__.load({
 		  onVerify,
 		  onDone
 		}) {
-		  return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { style: {
+		  return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { style: {
 		    position: "fixed",
 		    inset: 0,
 		    zIndex: 1e3,
@@ -1197,8 +1488,8 @@ window.__ModuleLoader__.load({
 		    // After a successful setup the dialog holds the one-time backup
 		    // codes; the mask must not dismiss it (see the container's close handler).
 		  }, onClick: setupDone ? void 0 : onClose, children: [
-		    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { style: { position: "absolute", inset: 0, background: T.mask1, backdropFilter: T.maskBlur } }),
-		    /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { style: {
+		    /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { style: { position: "absolute", inset: 0, background: T.mask1, backdropFilter: T.maskBlur } }),
+		    /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { style: {
 		      position: "relative",
 		      boxSizing: "border-box",
 		      background: T.bg2,
@@ -1209,12 +1500,12 @@ window.__ModuleLoader__.load({
 		      maxHeight: "calc(100vh - 48px)",
 		      overflow: "auto"
 		    }, onClick: (e) => e.stopPropagation(), children: [
-		      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", padding: "20px 24px 4px" }, children: [
-		        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("h3", { style: { margin: 0, fontSize: "16px", lineHeight: "24px", fontWeight: 500, color: T.textPrimary }, children: t("dialog.title") }),
-		        !setupDone && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Button, { variant: "ghost", onClick: onClose, style: { height: "28px", width: "28px", padding: 0, borderRadius: "8px" }, children: "\u2715" })
+		      /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", padding: "20px 24px 4px" }, children: [
+		        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("h3", { style: { margin: 0, fontSize: "16px", lineHeight: "24px", fontWeight: 500, color: T.textPrimary }, children: t("dialog.title") }),
+		        !setupDone && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Button, { variant: "ghost", onClick: onClose, style: { height: "28px", width: "28px", padding: 0, borderRadius: "8px" }, children: "\u2715" })
 		      ] }),
-		      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { style: { padding: "0 24px" }, children: setupDone ? /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(import_jsx_runtime9.Fragment, { children: [
-		        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { style: {
+		      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { style: { padding: "0 24px" }, children: setupDone ? /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(import_jsx_runtime11.Fragment, { children: [
+		        /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { style: {
 		          margin: "8px 0 16px",
 		          padding: "10px 12px",
 		          borderRadius: "10px",
@@ -1228,9 +1519,9 @@ window.__ModuleLoader__.load({
 		          " \u2014 ",
 		          t("dialog.enabledDesc")
 		        ] }),
-		        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { style: BLOCK_16, children: [
-		          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { style: FIELD_LABEL, children: t("dialog.backupCodesTitle") }),
-		          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { style: {
+		        /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { style: BLOCK_16, children: [
+		          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { style: FIELD_LABEL, children: t("dialog.backupCodesTitle") }),
+		          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { style: {
 		            padding: "8px 12px",
 		            background: T.bg1,
 		            border: `1px solid ${T.border}`,
@@ -1241,12 +1532,12 @@ window.__ModuleLoader__.load({
 		            color: T.textPrimary
 		          }, children: backupCodes.join("\n") })
 		        ] })
-		      ] }) : /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(import_jsx_runtime9.Fragment, { children: [
-		        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { style: { margin: "8px 0 16px", fontSize: "13px", lineHeight: "20px", color: T.textSecondary }, children: t("dialog.desc") }),
-		        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { style: { textAlign: "center", margin: "16px 0" }, children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("img", { src: qrData.svgUrl, alt: "OTP QR Code", style: { border: `1px solid ${T.border}`, borderRadius: "8px", width: "200px", height: "200px" } }) }),
-		        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { style: BLOCK_16, children: [
-		          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { style: FIELD_LABEL, children: t("dialog.secret") }),
-		          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { style: {
+		      ] }) : /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(import_jsx_runtime11.Fragment, { children: [
+		        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { style: { margin: "8px 0 16px", fontSize: "13px", lineHeight: "20px", color: T.textSecondary }, children: t("dialog.desc") }),
+		        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { style: { textAlign: "center", margin: "16px 0" }, children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("img", { src: qrData.svgUrl, alt: "OTP QR Code", style: { border: `1px solid ${T.border}`, borderRadius: "8px", width: "200px", height: "200px" } }) }),
+		        /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { style: BLOCK_16, children: [
+		          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { style: FIELD_LABEL, children: t("dialog.secret") }),
+		          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { style: {
 		            padding: "8px 12px",
 		            background: T.bg1,
 		            border: `1px solid ${T.border}`,
@@ -1258,9 +1549,9 @@ window.__ModuleLoader__.load({
 		            wordBreak: "break-all"
 		          }, children: qrData.secret })
 		        ] }),
-		        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { style: BLOCK_16, children: [
-		          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { style: FIELD_LABEL, children: t("dialog.code") }),
-		          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+		        /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { style: BLOCK_16, children: [
+		          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { style: FIELD_LABEL, children: t("dialog.code") }),
+		          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
 		            "input",
 		            {
 		              type: "text",
@@ -1276,20 +1567,20 @@ window.__ModuleLoader__.load({
 		            }
 		          )
 		        ] }),
-		        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(StatusBanner, { status, compact: true })
+		        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(StatusBanner, { status, compact: true })
 		      ] }) }),
-		      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { style: { display: "flex", justifyContent: "flex-end", gap: "8px", padding: "0 24px 24px", marginTop: "20px" }, children: setupDone ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Button, { variant: "primary", onClick: onDone, children: t("dialog.doneBtn") }) : /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(import_jsx_runtime9.Fragment, { children: [
-		        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Button, { variant: "outline", onClick: onClose, children: t("dialog.cancel") }),
-		        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Button, { variant: "primary", onClick: onVerify, disabled: verifyingOtp, children: verifyingOtp ? t("dialog.verifying") : t("dialog.verify") })
+		      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { style: { display: "flex", justifyContent: "flex-end", gap: "8px", padding: "0 24px 24px", marginTop: "20px" }, children: setupDone ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Button, { variant: "primary", onClick: onDone, children: t("dialog.doneBtn") }) : /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(import_jsx_runtime11.Fragment, { children: [
+		        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Button, { variant: "outline", onClick: onClose, children: t("dialog.cancel") }),
+		        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Button, { variant: "primary", onClick: onVerify, disabled: verifyingOtp, children: verifyingOtp ? t("dialog.verifying") : t("dialog.verify") })
 		      ] }) })
 		    ] })
 		  ] });
 		}
 
 		// client/src/section-icon.jsx
-		var import_jsx_runtime10 = require("react/jsx-runtime");
+		var import_jsx_runtime12 = require("react/jsx-runtime");
 		function SectionIcon({ size = 16, active = false }) {
-		  return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+		  return /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
 		    Icon,
 		    {
 		      name: "lock",
@@ -1300,12 +1591,24 @@ window.__ModuleLoader__.load({
 		}
 
 		// client/src/index.jsx
-		var import_jsx_runtime11 = require("react/jsx-runtime");
+		var import_jsx_runtime13 = require("react/jsx-runtime");
 		var COOKIE_SECURE_FAILURE_CODES = {
 		  "invalid-mode": "invalid-mode",
 		  "force-secure-requires-tls": "force-secure-requires-tls",
 		  "storage-unavailable": "storage-unavailable",
 		  "storage-failed": "storage-failed"
+		};
+		var COOKIE_NAME_FAILURE_CODES = {
+		  "invalid-cookie-name": "invalid-cookie-name",
+		  "change-in-progress": "change-in-progress",
+		  "rate-limited": "rate-limited",
+		  "storage-unavailable": "storage-unavailable",
+		  "storage-failed": "storage-failed",
+		  "unauthenticated": "unauthenticated",
+		  "otp-required": "otp-required",
+		  "onboarding-required": "onboarding-required",
+		  "session-revoke-failed": "session-revoke-failed",
+		  "epoch-unavailable": "epoch-unavailable"
 		};
 		var PERSIST_FAILURE_CODES = {
 		  "bad-payload": "bad-payload",
@@ -1317,44 +1620,51 @@ window.__ModuleLoader__.load({
 		  "onboarding-required": "onboarding"
 		};
 		function UserSettingsPanel({ api, t }) {
-		  const [otpEnabled, setOtpEnabled] = (0, import_react2.useState)(false);
-		  const [digits, setDigits] = (0, import_react2.useState)(6);
-		  const [loading, setLoading] = (0, import_react2.useState)(true);
-		  const [status, setStatus] = (0, import_react2.useState)(null);
-		  const [showQRModal, setShowQRModal] = (0, import_react2.useState)(false);
-		  const [qrData, setQrData] = (0, import_react2.useState)(null);
-		  const [cookieSecure, setCookieSecure] = (0, import_react2.useState)("auto");
-		  const [cookieSecureSource, setCookieSecureSource] = (0, import_react2.useState)("deployment");
-		  const [cookieSecureDraft, setCookieSecureDraft] = (0, import_react2.useState)(null);
-		  const [cookieMenuOpen, setCookieMenuOpen] = (0, import_react2.useState)(false);
-		  const [savingCookieSecure, setSavingCookieSecure] = (0, import_react2.useState)(false);
-		  const [cookieSecureHint, setCookieSecureHint] = (0, import_react2.useState)(null);
-		  const [requestSecure, setRequestSecure] = (0, import_react2.useState)(false);
-		  const [persistEnabled, setPersistEnabled] = (0, import_react2.useState)(false);
-		  const [persistSource, setPersistSource] = (0, import_react2.useState)("deployment");
-		  const [persistTarget, setPersistTarget] = (0, import_react2.useState)(null);
-		  const [persistPassword, setPersistPassword] = (0, import_react2.useState)("");
-		  const [persistSaving, setPersistSaving] = (0, import_react2.useState)(false);
-		  const [persistHint, setPersistHint] = (0, import_react2.useState)(null);
-		  const [signOutFailed, setSignOutFailed] = (0, import_react2.useState)(false);
+		  const [otpEnabled, setOtpEnabled] = (0, import_react3.useState)(false);
+		  const [digits, setDigits] = (0, import_react3.useState)(6);
+		  const [loading, setLoading] = (0, import_react3.useState)(true);
+		  const [status, setStatus] = (0, import_react3.useState)(null);
+		  const [showQRModal, setShowQRModal] = (0, import_react3.useState)(false);
+		  const [qrData, setQrData] = (0, import_react3.useState)(null);
+		  const [cookieSecure, setCookieSecure] = (0, import_react3.useState)("auto");
+		  const [cookieSecureSource, setCookieSecureSource] = (0, import_react3.useState)("deployment");
+		  const [cookieSecureDraft, setCookieSecureDraft] = (0, import_react3.useState)(null);
+		  const [cookieMenuOpen, setCookieMenuOpen] = (0, import_react3.useState)(false);
+		  const [savingCookieSecure, setSavingCookieSecure] = (0, import_react3.useState)(false);
+		  const [cookieSecureHint, setCookieSecureHint] = (0, import_react3.useState)(null);
+		  const [cookieName, setCookieName] = (0, import_react3.useState)("dsh_auth");
+		  const [cookieNameSource, setCookieNameSource] = (0, import_react3.useState)("deployment");
+		  const [cookieNameDeployment, setCookieNameDeployment] = (0, import_react3.useState)("dsh_auth");
+		  const [cookieNameDraft, setCookieNameDraft] = (0, import_react3.useState)("dsh_auth");
+		  const [cookieNameDialog, setCookieNameDialog] = (0, import_react3.useState)(null);
+		  const [savingCookieName, setSavingCookieName] = (0, import_react3.useState)(false);
+		  const [cookieNameHint, setCookieNameHint] = (0, import_react3.useState)(null);
+		  const [requestSecure, setRequestSecure] = (0, import_react3.useState)(false);
+		  const [persistEnabled, setPersistEnabled] = (0, import_react3.useState)(false);
+		  const [persistSource, setPersistSource] = (0, import_react3.useState)("deployment");
+		  const [persistTarget, setPersistTarget] = (0, import_react3.useState)(null);
+		  const [persistPassword, setPersistPassword] = (0, import_react3.useState)("");
+		  const [persistSaving, setPersistSaving] = (0, import_react3.useState)(false);
+		  const [persistHint, setPersistHint] = (0, import_react3.useState)(null);
+		  const [signOutFailed, setSignOutFailed] = (0, import_react3.useState)(false);
 		  const normalizeMode = (v) => v === true || v === false ? v : "auto";
-		  const [isHttps] = (0, import_react2.useState)(() => typeof window !== "undefined" && window.location.protocol === "https:");
-		  const [setupDone, setSetupDone] = (0, import_react2.useState)(false);
-		  const [backupCodes, setBackupCodes] = (0, import_react2.useState)([]);
-		  const [showChangePassword, setShowChangePassword] = (0, import_react2.useState)(false);
-		  const [oldPassword, setOldPassword] = (0, import_react2.useState)("");
-		  const [newPassword, setNewPassword] = (0, import_react2.useState)("");
-		  const [confirmPassword, setConfirmPassword] = (0, import_react2.useState)("");
-		  const [changingPassword, setChangingPassword] = (0, import_react2.useState)(false);
-		  const [enablingOtp, setEnablingOtp] = (0, import_react2.useState)(false);
-		  const [otpCode, setOtpCode] = (0, import_react2.useState)("");
-		  const [verifyingOtp, setVerifyingOtp] = (0, import_react2.useState)(false);
-		  const [showDisableOtp, setShowDisableOtp] = (0, import_react2.useState)(false);
-		  const [disableOtpCode, setDisableOtpCode] = (0, import_react2.useState)("");
-		  const [disablingOtp, setDisablingOtp] = (0, import_react2.useState)(false);
-		  const [versionInfo, setVersionInfo] = (0, import_react2.useState)(null);
-		  const [checkingUpdate, setCheckingUpdate] = (0, import_react2.useState)(false);
-		  (0, import_react2.useEffect)(() => {
+		  const [isHttps] = (0, import_react3.useState)(() => typeof window !== "undefined" && window.location.protocol === "https:");
+		  const [setupDone, setSetupDone] = (0, import_react3.useState)(false);
+		  const [backupCodes, setBackupCodes] = (0, import_react3.useState)([]);
+		  const [showChangePassword, setShowChangePassword] = (0, import_react3.useState)(false);
+		  const [oldPassword, setOldPassword] = (0, import_react3.useState)("");
+		  const [newPassword, setNewPassword] = (0, import_react3.useState)("");
+		  const [confirmPassword, setConfirmPassword] = (0, import_react3.useState)("");
+		  const [changingPassword, setChangingPassword] = (0, import_react3.useState)(false);
+		  const [enablingOtp, setEnablingOtp] = (0, import_react3.useState)(false);
+		  const [otpCode, setOtpCode] = (0, import_react3.useState)("");
+		  const [verifyingOtp, setVerifyingOtp] = (0, import_react3.useState)(false);
+		  const [showDisableOtp, setShowDisableOtp] = (0, import_react3.useState)(false);
+		  const [disableOtpCode, setDisableOtpCode] = (0, import_react3.useState)("");
+		  const [disablingOtp, setDisablingOtp] = (0, import_react3.useState)(false);
+		  const [versionInfo, setVersionInfo] = (0, import_react3.useState)(null);
+		  const [checkingUpdate, setCheckingUpdate] = (0, import_react3.useState)(false);
+		  (0, import_react3.useEffect)(() => {
 		    loadSettings();
 		    loadVersion();
 		  }, []);
@@ -1432,6 +1742,80 @@ window.__ModuleLoader__.load({
 		      setSavingCookieSecure(false);
 		    }
 		  }
+		  async function submitCookieNameChange(targetName, reset) {
+		    if (savingCookieName) return;
+		    setSavingCookieName(true);
+		    setCookieNameHint(null);
+		    try {
+		      const data = reset ? await api.resetCookieName() : await api.setCookieName(targetName);
+		      if (data?.ok === true) {
+		        const name = typeof data.cookieName === "string" ? data.cookieName : targetName;
+		        setCookieName(name);
+		        setCookieNameSource(data.cookieNameSource === "panel" ? "panel" : "deployment");
+		        if (typeof data.cookieNameDeployment === "string") setCookieNameDeployment(data.cookieNameDeployment);
+		        setCookieNameDraft(name);
+		        setCookieNameDialog(null);
+		        setCookieNameHint(null);
+		        if (data.changed === true) {
+		          setStatus({ type: "success", message: t("cookieName.status.relogin") });
+		          setTimeout(() => {
+		            location.href = BASE + "/login";
+		          }, 1500);
+		        } else {
+		          setCookieNameHint({ tone: "success", text: reset ? t("cookieName.restored") : t("cookieName.saved") });
+		        }
+		      } else if (data?.error === "session-revoke-failed") {
+		        if (typeof data.cookieName === "string") {
+		          setCookieName(data.cookieName);
+		          setCookieNameDraft(data.cookieName);
+		        }
+		        setCookieNameSource(data.cookieNameSource === "panel" ? "panel" : "deployment");
+		        if (typeof data.cookieNameDeployment === "string") setCookieNameDeployment(data.cookieNameDeployment);
+		        setCookieNameDialog(null);
+		        setStatus({ type: "error", message: t("cookieName.failed.session-revoke-failed") });
+		        setTimeout(() => {
+		          location.href = BASE + "/login";
+		        }, 2e3);
+		      } else {
+		        const code = COOKIE_NAME_FAILURE_CODES[data?.error] ?? "network";
+		        setCookieNameHint({ tone: "warn", text: t(`cookieName.failed.${code}`) });
+		      }
+		    } catch {
+		      setCookieNameHint({ tone: "warn", text: t("cookieName.failed.network") });
+		    } finally {
+		      setSavingCookieName(false);
+		    }
+		  }
+		  function requestCookieNameChange(reset = false) {
+		    const action = cookieNameChangeAction({
+		      reset,
+		      saving: savingCookieName,
+		      source: cookieNameSource,
+		      current: cookieName,
+		      deployment: cookieNameDeployment,
+		      draft: cookieNameDraft
+		    });
+		    if (action.kind === "ignore") return;
+		    if (action.kind === "invalid") {
+		      setCookieNameHint({ tone: "warn", text: t("cookieName.failed.invalid-cookie-name") });
+		      return;
+		    }
+		    if (action.kind === "submit") {
+		      void submitCookieNameChange(action.name, true);
+		      return;
+		    }
+		    setCookieNameHint(null);
+		    setCookieNameDialog({ name: action.name, reset: action.reset });
+		  }
+		  function confirmCookieNameChange() {
+		    if (savingCookieName || cookieNameDialog === null) return;
+		    void submitCookieNameChange(cookieNameDialog.name, cookieNameDialog.reset);
+		  }
+		  function cancelCookieNameChange() {
+		    if (savingCookieName) return;
+		    setCookieNameDialog(null);
+		    setCookieNameHint(null);
+		  }
 		  async function loadSettings() {
 		    try {
 		      const data = await api.getSettings();
@@ -1444,6 +1828,13 @@ window.__ModuleLoader__.load({
 		        setCookieSecureSource(cfg.cookieSecureSource === "panel" ? "panel" : "deployment");
 		        setRequestSecure(data.requestSecure === void 0 ? isHttps : data.requestSecure === true);
 		        setCookieSecureDraft(null);
+		        const name = typeof cfg.cookieName === "string" ? cfg.cookieName : "dsh_auth";
+		        setCookieName(name);
+		        setCookieNameSource(cfg.cookieNameSource === "panel" ? "panel" : "deployment");
+		        setCookieNameDeployment(typeof cfg.cookieNameDeployment === "string" ? cfg.cookieNameDeployment : "dsh_auth");
+		        setCookieNameDraft(name);
+		        setCookieNameDialog(null);
+		        setCookieNameHint(null);
 		        setPersistEnabled(cfg.sessionPersistence === true);
 		        setPersistSource(cfg.sessionPersistenceSource === "panel" ? "panel" : "deployment");
 		        setPersistTarget(null);
@@ -1630,13 +2021,13 @@ window.__ModuleLoader__.load({
 		    }
 		  }
 		  if (loading) {
-		    return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { style: { padding: "24px 0", fontSize: "13px", lineHeight: "20px", color: T.textSecondary }, children: t("loading") });
+		    return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { style: { padding: "24px 0", fontSize: "13px", lineHeight: "20px", color: T.textSecondary }, children: t("loading") });
 		  }
 		  if (signOutFailed) {
-		    return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { style: { paddingTop: "4px" }, children: [
-		      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("h3", { style: { ...TYPE.heading, margin: "0 0 8px" }, children: t("signout.failed.title") }),
-		      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { style: { ...DESC, margin: "0 0 16px" }, children: t("signout.failed.body") }),
-		      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Button, { variant: "primary", onClick: () => {
+		    return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { style: { paddingTop: "4px" }, children: [
+		      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("h3", { style: { ...TYPE.heading, margin: "0 0 8px" }, children: t("signout.failed.title") }),
+		      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { style: { ...DESC, margin: "0 0 16px" }, children: t("signout.failed.body") }),
+		      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Button, { variant: "primary", onClick: () => {
 		        location.href = BASE + "/login";
 		      }, children: t("signout.failed.action") })
 		    ] });
@@ -1644,9 +2035,9 @@ window.__ModuleLoader__.load({
 		  const notice = updateNotice(versionInfo?.update, t, versionInfo?.repository ?? "");
 		  const secureState = cookieSecureState(cookieSecure, isHttps ? "https:" : "http:");
 		  const secureEffective = cookieSecureEffective(secureState);
-		  return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(import_jsx_runtime11.Fragment, { children: [
-		    /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { style: { paddingTop: "4px" }, children: [
-		      /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("h3", { style: {
+		  return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(import_jsx_runtime13.Fragment, { children: [
+		    /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { style: { paddingTop: "4px" }, children: [
+		      /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("h3", { style: {
 		        ...TYPE.heading,
 		        margin: "0 0 4px",
 		        display: "flex",
@@ -1654,7 +2045,7 @@ window.__ModuleLoader__.load({
 		        gap: "8px"
 		      }, children: [
 		        t("nav"),
-		        versionInfo !== null && versionInfo.version !== "" && /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("span", { style: {
+		        versionInfo !== null && versionInfo.version !== "" && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("span", { style: {
 		          fontSize: "12px",
 		          lineHeight: "18px",
 		          padding: "0 8px",
@@ -1667,8 +2058,8 @@ window.__ModuleLoader__.load({
 		          versionInfo.version
 		        ] })
 		      ] }),
-		      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { style: { ...DESC, margin: "0 0 16px" }, children: t("header.desc") }),
-		      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+		      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { style: { ...DESC, margin: "0 0 16px" }, children: t("header.desc") }),
+		      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
 		        OtpCard,
 		        {
 		          t,
@@ -1688,14 +2079,14 @@ window.__ModuleLoader__.load({
 		          }
 		        }
 		      ),
-		      /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { style: {
+		      /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { style: {
 		        display: "flex",
 		        gap: "12px",
 		        flexWrap: "wrap",
 		        alignItems: "stretch",
 		        marginBottom: "12px"
 		      }, children: [
-		        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+		        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
 		          PasswordCard,
 		          {
 		            t,
@@ -1717,9 +2108,9 @@ window.__ModuleLoader__.load({
 		            onSubmit: changePassword
 		          }
 		        ),
-		        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(SessionCard, { t, onLogout: logout })
+		        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(SessionCard, { t, onLogout: logout })
 		      ] }),
-		      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+		      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
 		        CookieSecureCard,
 		        {
 		          t,
@@ -1738,7 +2129,25 @@ window.__ModuleLoader__.load({
 		          onReset: resetCookieSecure
 		        }
 		      ),
-		      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+		      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+		        CookieNameCard,
+		        {
+		          t,
+		          name: cookieName,
+		          deploymentName: cookieNameDeployment,
+		          source: cookieNameSource,
+		          draft: cookieNameDraft,
+		          saving: savingCookieName,
+		          hint: cookieNameHint,
+		          onChange: (value) => {
+		            setCookieNameDraft(value);
+		            if (cookieNameHint !== null) setCookieNameHint(null);
+		          },
+		          onSave: () => requestCookieNameChange(false),
+		          onReset: () => requestCookieNameChange(true)
+		        }
+		      ),
+		      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
 		        SessionPersistenceCard,
 		        {
 		          t,
@@ -1749,7 +2158,7 @@ window.__ModuleLoader__.load({
 		          onToggle: togglePersistence
 		        }
 		      ),
-		      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+		      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
 		        AboutCard,
 		        {
 		          t,
@@ -1759,9 +2168,9 @@ window.__ModuleLoader__.load({
 		          onCheck: checkForUpdates
 		        }
 		      ),
-		      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(StatusBanner, { status })
+		      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(StatusBanner, { status })
 		    ] }),
-		    persistTarget !== null && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+		    persistTarget !== null && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
 		      SessionPersistenceDialog,
 		      {
 		        t,
@@ -1774,7 +2183,20 @@ window.__ModuleLoader__.load({
 		        onCancel: cancelPersistence
 		      }
 		    ),
-		    showQRModal && qrData && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+		    cookieNameDialog !== null && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+		      CookieNameDialog,
+		      {
+		        t,
+		        currentName: cookieName,
+		        targetName: cookieNameDialog.name,
+		        reset: cookieNameDialog.reset,
+		        saving: savingCookieName,
+		        hint: cookieNameHint,
+		        onConfirm: confirmCookieNameChange,
+		        onCancel: cancelCookieNameChange
+		      }
+		    ),
+		    showQRModal && qrData && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
 		      OtpSetupDialog,
 		      {
 		        t,
@@ -1853,6 +2275,16 @@ window.__ModuleLoader__.load({
 		      headers: { "content-type": "application/json" },
 		      body: JSON.stringify({ reset: true })
 		    })).json(),
+		    setCookieName: async (cookieName) => (await fetch(BASE + "/login-api/cookie-name", {
+		      method: "POST",
+		      headers: { "content-type": "application/json" },
+		      body: JSON.stringify({ cookieName })
+		    })).json(),
+		    resetCookieName: async () => (await fetch(BASE + "/login-api/cookie-name", {
+		      method: "POST",
+		      headers: { "content-type": "application/json" },
+		      body: JSON.stringify({ reset: true })
+		    })).json(),
 		    setSessionPersistence: async (enabled, password) => (await fetch(BASE + "/login-api/session-persistence", {
 		      method: "POST",
 		      headers: { "content-type": "application/json" },
@@ -1878,9 +2310,9 @@ window.__ModuleLoader__.load({
 		    const pkg = subject?.kind === "bundle" || subject?.kind === "row" ? subject.pkg : void 0;
 		    if (pkg?.name !== "dsh-auth-gateway") return null;
 		    const tr = seatT ?? t;
-		    return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("section", { style: { marginTop: "12px" }, children: [
-		      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { style: CARD_TITLE, children: tr("detail.guide.title") }),
-		      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { style: { ...DESC, margin: "4px 0 0" }, children: tr("detail.guide.body") })
+		    return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("section", { style: { marginTop: "12px" }, children: [
+		      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { style: CARD_TITLE, children: tr("detail.guide.title") }),
+		      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { style: { ...DESC, margin: "4px 0 0" }, children: tr("detail.guide.body") })
 		    ] });
 		  };
 		  ctx.slots.inject("plugins.detail.section", () => ctx.slots.register({

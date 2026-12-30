@@ -126,3 +126,9 @@ Issue 原提案第 6 条「任何持久化失败都降级为内存 + warning」�
 - **审计口径**：会话文件作废失败按 `discard` 记录（此前一律记成 `load`，会掩盖「票据未能删除」）；OTP 关闭在未发生状态变更时不写 `otp-disabled`，不把 no-op 记成一次变更；删除记录成功但临时文件清理失败时，禁用仍然成立并照常吊销（绑定已经改变）。
 
 以上均有回归测试：`tests/session-store.test.mjs`（生命周期、启动清理、凭据门异常、冻结）与 `tests/session-persistence-panel.test.mjs`（OTP 启停顺序、关闭重试、锁定前置、OFF 启动清理）。
+
+### 2026-12-30（Cookie 名称与代际绑定）
+
+面板新增会话 Cookie 名称（`cookieName`）运行时覆盖后，**有效 Cookie 名称及其单调递增代际都纳入会话文件绑定**。凭据记录 `dsh-auth-gateway/cookie-name` 保存 `{ name, generation }`：`name` 为面板覆盖值（`null` 表示部署配置），`generation` 从 1 起每次**有效名称变化**（改名、恢复部署配置、保存部署名称）递增；恢复为部署配置后记录仍保留（`name: null`）以保存代际，因此 `A → B → A` 后当前绑定为 `A/gen2`，无法匹配改名前的 `A/gen0` 会话文件。改名仍先持久化新代际，再吊销全部会话；两步之间崩溃或 `revokeAll()` 的写盘与作废都失败时，重启加载会因 `cookie` 或 `generation` 不匹配而整表丢弃并删除文件。冗余覆盖的恢复（有效名称本来就是部署名称）只清除覆盖来源、不递增代际，也不吊销会话。
+
+为保持升级兼容，旧版文件没有 `cookie` 字段时按密码/OTP 绑定恢复，但**仅限有效名称等于部署配置 `cookieName` 且代际为 0**；面板覆盖的新名称下、任何改名或恢复之后都不接受旧文件，随后写盘会带上 `cookie` 与 `generation` 字段。若凭据记录不可读或无效，网关回退到部署配置，但当前代际为 `null`：会话文件一律不匹配（旧票据不会复活），面板以 500 `epoch-unavailable` 拒绝新的改名（审计同原因），需修复或删除该记录并删除残留的 `$DSH_HOME/auth-gateway/sessions.json` 后重启。回归见 `tests/cookie-name-panel.test.mjs` 的崩溃窗口、旧文件兼容、面板覆盖拒绝、冗余恢复、未知代际与 `A → B → A` 恢复用例。

@@ -4,7 +4,7 @@
 - 日期：2026-11-23
 - 涉及版本：dsh `0.2.3-alpha.1` 起新增认证提供者注册表；`0.2.2` 及更早没有
 
-> 注（2026-12-30）：dsh 0.4.0 起关联服务键名改为 `connection:authentication`，0.4.1-alpha.1 起 `ctx.use()` 取代 `ctx.plugin()`；网关已做新旧双路径兼容，见文末补充。
+> 注（2026-12-30）：dsh 0.4.0-alpha.1 起关联服务键名改为 `connection:authentication`，0.4.1-alpha.1 起 `ctx.use()` 取代 `ctx.plugin()`；网关已做新旧双路径兼容，见文末补充。
 
 ## 背景
 
@@ -51,6 +51,6 @@
 
 ## 补充（2026-12-30）：dsh 0.4 的服务键与 `ctx.use`
 
-- dsh 0.4.0 起 Cordis 关联服务键名由 `connection.authentication` 改为 `connection:authentication`（属性访问仍是 `ctx.connection.authentication`）。dsh 0.4.x 仍静默规范化旧点号，但官方说明该兼容会在后续破坏性发布中移除。网关现在先探测新键，失败时回退旧键；子插件用探测到的键动态 `inject`，注册仍随子插件作用域撤销。
+- dsh 0.4.0-alpha.1 起 Cordis 关联服务键名由 `connection.authentication` 改为 `connection:authentication`（属性访问仍是 `ctx.connection.authentication`）。dsh 0.4.x 仍静默规范化旧点号，但官方说明该兼容会在后续破坏性发布中移除。网关现在先探测新键，失败时回退旧键；子插件用探测到的键动态 `inject`，注册仍随子插件作用域撤销。
 - dsh 0.4.1-alpha.1 起 `ctx.use()` 取代 `ctx.plugin()`（旧方法是弃用别名）；`ctx.use` 在更早版本不存在。网关在运行时做特性探测，有 `ctx.use` 时优先使用，否则回退 `ctx.plugin`。
 - 上述迁移是兼容改造，不另开 ADR；支持范围改为 `engines.dsh: >=0.1.5-rc.2`（不设上界），旧版本线的 cookie 回退路径仍保留。

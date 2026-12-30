@@ -16,7 +16,7 @@
 
 `dsh web` 的官方认证只面向本机回环：dsh 0.1.2 起内部 webserver 启用内置浏览器认证（BrowserAuth），但它只是一枚绑定 authority 的 bearer cookie——设计说明写明「没有登出操作」（*"There is no logout operation"*），且「认证不配置 TLS、转发头解释或代理」（*"Authentication does not configure TLS, forwarding-header interpretation, or proxies"*）。dsh 0.2.1 虽为直连场景补上了原生 HTTPS（`--tls-cert` / `--tls-key`）与具体 IP 绑定（CLI 仅拒绝 `0.0.0.0` 等通配地址，接受具体地址字面量），但认证层本身依旧**没有登出、没有密码 / 多因素、没有防爆破、没有登录审计**。本插件以进程内网关的形态补上这层缺失的远程访问认证：对外端口由网关独占，内部 webserver 由 bundle patch 绑定在本地回环，网关是唯一入口。
 
-**官方认证提供者接入（dsh 0.2.3 起）**：0.2.2 及以前，dsh 没有为「在前面再套一层认证网关」预留任何集成通道；0.2.3 起 Connection 新增认证提供者注册表，通道由此打开——webserver 准入时依次询问已注册的提供者，第一个认出凭据者胜出（否则 401），官方 Token 与 remote-connection 都经它接入。网关与 dsh 同进程，直接向注册表注册自己的提供者：回环一跳附带进程内随机生成的凭据，提供者认出即放行，因此不再需要读取密钥记录、复刻 BrowserAuth cookie 的私有格式（动机与取舍见 [ADR-0001](docs/adr/0001-official-authentication-provider.md)）。dsh 0.2.2 及以下沿用 cookie 签发，启动时按版本自动选择。dsh 0.4.0 起关联服务键名为 `connection:authentication`，旧版 `connection.authentication` 仍由网关自动回退探测。注册表只承担准入核验——登出、密码 / 多因素、防爆破、登录审计仍一概没有，全部由网关补上。
+**官方认证提供者接入（dsh 0.2.3 起）**：0.2.2 及以前，dsh 没有为「在前面再套一层认证网关」预留任何集成通道；0.2.3 起 Connection 新增认证提供者注册表，通道由此打开——webserver 准入时依次询问已注册的提供者，第一个认出凭据者胜出（否则 401），官方 Token 与 remote-connection 都经它接入。网关与 dsh 同进程，直接向注册表注册自己的提供者：回环一跳附带进程内随机生成的凭据，提供者认出即放行，因此不再需要读取密钥记录、复刻 BrowserAuth cookie 的私有格式（动机与取舍见 [ADR-0001](docs/adr/0001-official-authentication-provider.md)）。dsh 0.2.2 及以下沿用 cookie 签发，启动时按版本自动选择。dsh 0.4.0-alpha.1 起关联服务键名为 `connection:authentication`，旧版 `connection.authentication` 仍由网关自动回退探测。注册表只承担准入核验——登出、密码 / 多因素、防爆破、登录审计仍一概没有，全部由网关补上。
 
 本项目支持 `dsh >= 0.1.5-rc.2`（`package.json` 的 `engines.dsh`，不设上界）；`0.2.2-rc.2`、`0.3.0-rc.1` 与 `0.4.1-alpha.1` 已完成隔离 profile 端到端验证。
 

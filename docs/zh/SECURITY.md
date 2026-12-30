@@ -114,7 +114,7 @@ dsh 0.1.2 起，内部 webserver 自身启用 BrowserAuth：index 页与 `/api` 
 
 #### dsh ≥ 0.2.3-alpha.1：官方认证提供者
 
-dsh 0.2.3 为 Connection 新增认证提供者注册表（dsh 0.4.0 起服务键名为 `connection:authentication`，旧版为 `connection.authentication`），官方 Token 与 remote-connection 都经它接入。网关在启动时探测到注册表后：
+dsh 0.2.3 为 Connection 新增认证提供者注册表（dsh 0.4.0-alpha.1 起服务键名为 `connection:authentication`，旧版为 `connection.authentication`），官方 Token 与 remote-connection 都经它接入。网关在启动时探测到注册表后：
 
 - **注册自己的提供者**：由一个注入 `connection` 与探测到的注册表键（`connection:authentication`；旧版 `connection.authentication`）的子插件注册，并用 `connection.createPeer({ principal: { kind: 'owner' } })` 创建网关专属的 owner Peer；网关卸载时提供者与 Peer 随子插件一同撤销；
 - **进程内随机凭据**：插件每次激活（含重载）生成 32 字节随机值，只在内存中。通过密码/OTP 门禁的转发（HTTP 与 WS 升级）携带 `x-dsh-auth-gateway-credential` 请求头，提供者用恒定时间比较认出它并返回网关的 Peer；

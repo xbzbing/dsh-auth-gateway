@@ -26,6 +26,7 @@ test('undefined/null config gets defaults', () => {
       sessionPersistence: false,
       cookieSecure: 'auto',
       publicPaths: ['/oauth/callback'],
+      apiPrefixes: [],
     },
   })
   assert.deepEqual(validate(null), validate(undefined))
@@ -44,6 +45,7 @@ test('partial config keeps defaults for omitted fields', () => {
       sessionPersistence: false,
       cookieSecure: 'auto',
       publicPaths: ['/oauth/callback'],
+      apiPrefixes: [],
     },
   })
 })
@@ -208,6 +210,7 @@ test('schema defaults match createGateway defaults (no silent divergence)', asyn
     assert.equal(schema[key], gw.otp[key], `otp default mismatch: ${key}`)
   }
   assert.deepEqual(gw.publicPaths, schema.publicPaths, 'publicPaths default mismatch')
+  assert.deepEqual(gw.apiPrefixes, schema.apiPrefixes, 'apiPrefixes default mismatch')
 })
 
 test('createGateway keeps the string form and fails loud on an unusable exemption', async () => {
@@ -227,6 +230,37 @@ test('createGateway keeps the string form and fails loud on an unusable exemptio
   assert.throws(() => createGateway({ publicPaths: ['/'] }), /not a valid exemption/)
   assert.throws(() => createGateway({ publicPaths: ['/api/x'] }), /not a valid exemption/)
   assert.throws(() => createGateway({ publicPaths: ['/index.html'] }), /not a valid exemption/)
+})
+
+test('apiPrefixes: schema, factory and constructor normalize the same inputs', async () => {
+  const { createGateway, LoginGateway } = await import('../lib/gateway.js')
+  for (const [apiPrefixes, expected] of [
+    [undefined, []], [[], []],
+    [[' /wallpaper-engine/ ', '/dsh-automation', '/wallpaper-engine'], ['/wallpaper-engine', '/dsh-automation']],
+    ['/wallpaper-engine, /dsh-automation/ , /wallpaper-engine/', ['/wallpaper-engine', '/dsh-automation']],
+  ]) {
+    const config = { apiPrefixes }
+    assert.deepEqual(validate(config).value?.apiPrefixes, expected)
+    assert.deepEqual(createGateway(config).apiPrefixes, expected)
+    assert.deepEqual(new LoginGateway(config).apiPrefixes, expected)
+  }
+})
+
+test('apiPrefixes: all entry points reject malformed values rather than dropping them', async () => {
+  const { createGateway, LoginGateway } = await import('../lib/gateway.js')
+  for (const apiPrefixes of [
+    null, 42, false, {}, '', ' ', '/a,', ',/a', '/a, ,/b',
+    ['/'], ['wallpaper'], ['/wallpaper?x=1'], ['/wallpaper/*'], ['/a b'], ['/a//b'], ['/a/../b'],
+    ['/a<b>'], ['/a"b'], [''], ['/x', ' '], [42], [null], 'no/slash',
+  ]) {
+    const config = { apiPrefixes }
+    const label = JSON.stringify(apiPrefixes)
+    const issue = validate(config).issues?.[0]
+    assert.deepEqual(issue?.path, ['apiPrefixes'], label)
+    assert.match(issue.message, /apiPrefixes/, label)
+    assert.throws(() => createGateway(config), { message: issue.message }, label)
+    assert.throws(() => new LoginGateway(config), { message: issue.message }, label)
+  }
 })
 
 test('publicPaths: exact absolute paths only, duplicates collapse, [] turns the exemption off', () => {

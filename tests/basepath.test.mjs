@@ -73,6 +73,7 @@ before(async () => {
     upstreamHost: '127.0.0.1',
     upstreamPort,
     basePath: '/dsh',
+    apiPrefixes: ['/wallpaper-engine'],
   })
   await gw.start()
 })
@@ -168,6 +169,23 @@ test('basePath: the anonymous handshake path is matched after basePath stripping
 test('basePath redirect: unauthenticated /dsh/api/test → 401 json', async () => {
   const res = await fetch(gw.address().port, '/dsh/api/test', { method: 'POST' })
   assert.equal(res.status, 401)
+})
+
+test('basePath: configured apiPrefixes match after basePath stripping, segment-boundary aware', async () => {
+  const pageLike = { accept: 'text/html,application/xhtml+xml', 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document' }
+  const prefixed = await fetch(gw.address().port, '/dsh/wallpaper-engine/seasonal-row-state', { headers: pageLike })
+  assert.equal(prefixed.status, 401, 'apiPrefixes entries live in the basePath-stripped coordinate system')
+  assert.deepEqual(JSON.parse(prefixed.body), { ok: false, error: 'unauthenticated' })
+  assert.equal(prefixed.headers['cache-control'], 'no-store')
+
+  const lookalike = await fetch(gw.address().port, '/dsh/wallpaper-engineX/state', { headers: pageLike })
+  assert.equal(lookalike.status, 302)
+  assert.equal(lookalike.headers.location, '/dsh/login')
+
+  const fetchLike = await fetch(gw.address().port, '/dsh/dsh-automation/snapshot', {
+    headers: { accept: '*/*', 'sec-fetch-mode': 'cors' },
+  })
+  assert.equal(fetchLike.status, 401, 'fetch-shaped requests are 401 even outside the configured prefix')
 })
 
 // ── forwarding ──────────────────────────────────────────────────────────

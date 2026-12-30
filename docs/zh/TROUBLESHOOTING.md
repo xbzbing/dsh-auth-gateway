@@ -58,7 +58,7 @@ pnpm rebuild node-pty
 | 来源 | 特征 |
 |---|---|
 | dsh 进程不在监听（重启窗口/启动失败） | nginx 错误日志成批 `connect() failed (111: Connection refused)`；访问日志对应 502 |
-| 网关会话失效瞬间（未开启会话持久化时，内存会话随进程重启丢失；见 [SECURITY.md](SECURITY.md)「已知限制」） | 个别脚本请求被 302 到 `/login`，脚本拿到 HTML 无法执行 |
+| 网关会话失效瞬间（未开启会话持久化时，内存会话随进程重启丢失；见 [SECURITY.md](SECURITY.md)「已知限制」） | 脚本/API 请求收到 401（浏览器页面导航则是 302 到 `/login`），脚本无法继续执行 |
 | 跨境链路超时 | 浏览器报 `net::ERR_TIMED_OUT`，重试恢复 |
 
 **排查**：
@@ -66,7 +66,7 @@ pnpm rebuild node-pty
 ```sh
 tail -20 <nginx日志>/dsh_error.log          # 有无 connect() refused
 curl -sI http://127.0.0.1:<内部端口>/plugins/@deepseek-ai/dsh-client-modules/client.js   # 直连上游
-curl -skI https://<域名>/                    # 全链路(未登录应 302 → /login)
+curl -skI -H 'Accept: text/html' https://<域名>/                    # 全链路(未登录应 302 → /login)
 ```
 
 只要进程存活且会话有效，网关转发是字节级透传，bundle 加载不会因网关失败。
@@ -219,7 +219,7 @@ map $http_upgrade $connection_upgrade {
    - `publicPaths: []` 会完全关闭放行（默认值是 `['/oauth/callback']`）；
    - 条目按 **basePath 剥离后**的路径匹配，子路径部署写成 `/dsh/oauth/callback` 会**永不命中**，必须写 `/oauth/callback`；
    - 保留路径（`/`、`/api*`、`/connect` 等）会在加载期报错，账号登录请只用上游握手端点；
-3. 用匿名探针确认放行生效：请求 `http://<网关地址>:<端口>/oauth/callback?code=x&state=y`——**没有账号登录在途**时应由上游返回 404（说明请求已穿过网关到达上游）；若得到 302 到 `/login`，说明这条放行没生效；
+3. 用匿名探针确认放行生效：发送带 `Accept: text/html` 的 GET 请求到 `http://<网关地址>:<端口>/oauth/callback?code=x&state=y`——**没有账号登录在途**时应由上游返回 404（说明请求已穿过网关到达上游）；若得到 302 到 `/login`，说明这条放行没生效；
 4. **dsh ≥ 0.2.3 时确认网关 ≥ 0.9.0**：0.2.3 的回调改为按 `Host === 发起登录时的浏览器 origin` 匹配，网关 ≤ 0.8.7 会把 Host 改写成内部端口，回调永远对不上，现象与本节完全相同（探针仍是 404，无法据此区分）。0.9.0 起 `publicPaths` 转发保留浏览器的回环 Host，见 [SECURITY.md](SECURITY.md#匿名可达的上游握手路径)。
 
 **处置**：修正 `publicPaths` 后**重新发起一次登录**——已被消费的 `authorize_id` 无法复用。

@@ -60,7 +60,7 @@ function closeUpstream() {
 
 let gateway, gatewayPort, home
 
-async function startGateway(policy, cookieSecure, cookieSecureOverride, cookieSecureOverrideStore, publicPaths, cookieName) {
+async function startGateway(policy, cookieSecure, cookieSecureOverride, cookieSecureOverrideStore, publicPaths, cookieName, apiPrefixes) {
   home = mkdtempSync(join(tmpdir(), 'dsh-auth-gateway-test-'))
   process.env.DSH_HOME = home
   gateway = new LoginGateway({
@@ -74,6 +74,7 @@ async function startGateway(policy, cookieSecure, cookieSecureOverride, cookieSe
     ...(cookieSecureOverrideStore !== undefined ? { cookieSecureOverrideStore } : {}),
     ...(publicPaths !== undefined ? { publicPaths } : {}),
     ...(cookieName !== undefined ? { cookieName } : {}),
+    ...(apiPrefixes !== undefined ? { apiPrefixes } : {}),
   })
   await gateway.start()
   gatewayPort = gateway.address().port
@@ -212,11 +213,102 @@ test('gate shapes: pages and gate refusals are all no-store', async () => {
   assert.equal(redirect.headers['cache-control'], 'no-store', 'gate redirect must not be cacheable')
 })
 
-test('gate shape: only the /api boundary gets JSON — lookalikes redirect', async () => {
-  assert.equal((await request('/api')).status, 401, '/api itself is inside the namespace')
+test('gate shape: /api path boundary is boundary-checked; page lookalikes redirect', async () => {
+  const pageLike = { accept: 'text/html,application/xhtml+xml', 'sec-fetch-mode': 'navigate' }
+  assert.equal((await request('/api', { headers: pageLike })).status, 401, '/api itself is inside the namespace')
   const lookalike = await request('/apiff')
   assert.equal(lookalike.status, 302, '/apiff is a redirect-only path')
   assert.equal(lookalike.headers.location, '/login')
+})
+
+test('unauthenticated: non-/api fetch/XHR requests get 401 JSON, page navigations keep 302', async () => {
+  const fetchLike = { accept: '*/*', 'sec-fetch-mode': 'cors', 'sec-fetch-dest': 'empty' }
+  for (const path of [
+    '/wallpaper-engine/seasonal-row-state',
+    '/dsh-automation/snapshot',
+    '/dsh-market/update-notifications',
+  ]) {
+    const res = await request(path, { headers: fetchLike })
+    assert.equal(res.status, 401, path)
+    assert.deepEqual(JSON.parse(res.body), { ok: false, error: 'unauthenticated' })
+    assert.equal(res.headers['cache-control'], 'no-store')
+  }
+
+  // Accept alone separates fetch's generic wildcard / JSON from an HTML page.
+  assert.equal((await request('/wallpaper-engine/x', { headers: { accept: 'application/json' } })).status, 401)
+  assert.equal((await request('/wallpaper-engine/x', { headers: { accept: '*/*' } })).status, 401)
+  // Explicit XHR or browser-owned non-navigation hints beat an HTML Accept.
+  assert.equal((await request('/wallpaper-engine/x', {
+    headers: { 'x-requested-with': 'XMLHttpRequest', accept: 'text/html' },
+  })).status, 401)
+  assert.equal((await request('/wallpaper-engine/x', {
+    headers: { 'sec-fetch-mode': 'cors', accept: 'text/html' },
+  })).status, 401)
+  assert.equal((await request('/wallpaper-engine/x', {
+    headers: { 'sec-fetch-dest': 'empty', accept: 'text/html' },
+  })).status, 401)
+
+  for (const headers of [
+    { accept: 'text/html,application/xhtml+xml' },
+    { accept: 'text/html,application/xhtml+xml', 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document' },
+  ]) {
+    const res = await request('/wallpaper-engine/x', { headers })
+    assert.equal(res.status, 302)
+    assert.equal(res.headers.location, '/login')
+  }
+
+  // A request with no distinguishing hint keeps the historical redirect,
+  // and no refusal ever reaches the upstream.
+  const legacy = await request('/apiff')
+  assert.equal(legacy.status, 302)
+  assert.equal(legacy.headers.location, '/login')
+  assert.equal(seenRequests.length, 0)
+})
+
+test('browser navigation takes precedence over legacy XHR markers', async () => {
+  for (const marker of ['com.example.reader', 'XMLHttpRequest']) {
+    const res = await request('/', { headers: {
+      'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document', 'x-requested-with': marker, accept: 'text/html',
+    } })
+    assert.equal(res.status, 302, marker)
+    assert.equal(res.headers.location, '/login')
+  }
+  for (const [marker, status] of [['com.example.reader', 302], ['xmlhttprequest', 401]]) {
+    const res = await request('/', { headers: { 'x-requested-with': marker, accept: 'text/html' } })
+    assert.equal(res.status, status, marker)
+  }
+})
+
+test('Accept fallback requires an explicit HTML media range with positive weight', async () => {
+  for (const [accept, status] of [
+    ['application/json, text/html;q=0', 401],
+    ['text/html; charset=utf-8; Q=0.000, */*;q=1', 401],
+    ['text/html-fragment, */*', 401],
+    ['application/json;profile="x, text/html, y"', 401],
+    ['text/html;q=bogus', 401],
+    ['application/json, TEXT/HTML; charset=utf-8; q=0.001', 302],
+    ['text/html;profile="x;q=0,y"', 302],
+  ]) {
+    const res = await request('/plugin/state', { headers: { accept } })
+    assert.equal(res.status, status, accept)
+    assert.equal(res.headers.location, status === 302 ? '/login' : undefined)
+    if (status === 401) assert.deepEqual(JSON.parse(res.body), { ok: false, error: 'unauthenticated' })
+  }
+})
+
+test('apiPrefixes: configured prefixes answer 401 even for page-like requests, segment-boundary aware', async () => {
+  await stopGateway()
+  await startGateway(undefined, undefined, undefined, undefined, undefined, undefined, ['/wallpaper-engine/', '/dsh-automation'])
+  const pageLike = { accept: 'text/html,application/xhtml+xml', 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document' }
+  for (const path of ['/wallpaper-engine', '/wallpaper-engine/seasonal-row-state', '/dsh-automation/snapshot']) {
+    const res = await request(path, { headers: pageLike })
+    assert.equal(res.status, 401, path)
+    assert.deepEqual(JSON.parse(res.body), { ok: false, error: 'unauthenticated' })
+  }
+  const lookalike = await request('/wallpaper-engineX/state', { headers: pageLike })
+  assert.equal(lookalike.status, 302, 'prefix must match a whole path segment')
+  assert.equal(lookalike.headers.location, '/login')
+  assert.equal(seenRequests.length, 0)
 })
 
 test('fresh install: /login renders the login page; /login/auth answers uniformly', async () => {
@@ -266,6 +358,11 @@ test('initial password: onboarding gate blocks everything until changed', async 
   const root = await request('/', { cookie })
   assert.equal(root.status, 302)
   assert.equal(root.headers.location, '/onboarding')
+  const onboardingFetch = await request('/plugins/app.js', {
+    cookie, headers: { accept: '*/*', 'sec-fetch-mode': 'cors', 'sec-fetch-dest': 'empty' },
+  })
+  assert.equal(onboardingFetch.status, 401, 'fetch-shaped refusal must not redirect even before onboarding')
+  assert.deepEqual(JSON.parse(onboardingFetch.body), { ok: false, error: 'onboarding-required' })
   assert.equal(seenRequests.length, 0, 'upstream must never see pre-onboarding traffic')
 
   // Step 1 (optional OTP binding) is served; step 2 (password) is a

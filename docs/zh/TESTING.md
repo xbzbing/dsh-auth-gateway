@@ -21,9 +21,9 @@ npm test
 | `tests/plugin-contract.test.mjs` | Cordis 插件契约（loader normalize、Config 校验、上游认证模式选择：有注册表走提供者且不读 dsh 密钥，无注册表走 cookie 回退；启动时读取面板 Cookie 名称覆盖并真正用于登录 Set-Cookie） |
 | `tests/patch-ports.test.mjs` | bundle patch 端口表达式推导（`--port` 跟随）、remote-connection 行只按字段禁用 |
 | `tests/client-contract.test.mjs` | client bundle 契约（loader 注册、inject 对齐、api inject face、无 ctx、external）；锚定 Cookie 名称提交/点击 handler 的双提交、basePath 回跳、Escape/Tab 捕获与焦点约束，并单测纯函数校验（无效草稿不打开确认框） |
-| `tests/cookie-name-panel.test.mjs` | 面板会话 Cookie 名称：改名/恢复持久化与全员吊销、无变化不踢人、冗余覆盖恢复、并发与存储失败、重启保留、崩溃窗口、旧版会话文件兼容、未知代际拒绝改名与 A→B→A 旧票据不复活 |
+| `tests/cookie-name-panel.test.mjs` | 面板会话 Cookie 名称：改名/恢复持久化与全员吊销、无变化不踢人、冗余覆盖恢复、并发与存储失败、重启保留、崩溃窗口、旧版会话文件兼容、未知代际拒绝改名、A→B→A 旧票据不复活与登录签发后并发吊销复核 |
 | `tests/session-persistence-panel.test.mjs` | 面板会话持久化：开关只打开确认弹窗（不直接生效）、错误密码留在弹窗、在途去重、Escape/Tab 接管、降级与终态文案、审计事件 |
-| `tests/session-carry.test.mjs` | 同一模块实例内先关闭旧网关，再启动新网关：验证会话交接、拒绝无效票据，以及交接与磁盘持久化的关系；不覆盖真实 dsh 的热更新时序 |
+| `tests/session-carry.test.mjs` | 同一模块实例内先关闭旧网关，再启动新网关：验证会话交接、拒绝无效票据、Cookie 名称代际变化拒绝交接，以及交接与磁盘持久化的关系；不覆盖真实 dsh 的热更新时序 |
 | `tests/audit-log.test.mjs` | 审计日志文件 sink（JSONL 追加、按天轮转、同日重启接管、重启接管陈旧文件、90 天清理、归档名冲突后缀、写失败隔离、flush 排空、权限 0600/0700 与启动收紧） |
 | `tests/auth.test.mjs` | 会话 Cookie 基础件：`requestIsSecure`（TLS / X-Forwarded-Proto）、Cookie 属性、token 解析 |
 | `tests/session-store.test.mjs` | 会话表落盘：AES-256-GCM 密封（无明文 token）、0600 原子写、密码/OTP/有效 Cookie 名称指纹及代际绑定、加载失败丢弃、关闭语义删除文件、吊销写失败即整车失效 |

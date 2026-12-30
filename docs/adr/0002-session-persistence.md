@@ -1,9 +1,11 @@
 # ADR-0002：会话表可选持久化（默认关闭）
 
-- 状态：已采纳（0.10.0）
+- 状态：已采纳（0.10.0）；修订（未发版）
 - 日期：2026-12-08
 - 涉及版本：与本插件版本无关，由配置项 `sessionPersistence` 控制
 - 相关：[Issue #37](https://github.com/xbzbing/dsh-auth-gateway/issues/37)、[SECURITY.md 已知限制](../zh/SECURITY.md)
+
+> 注（2026-12-30）：会话 Cookie 名称及其单调代际已纳入持久化绑定，见文末「修订」。
 
 ## 背景
 

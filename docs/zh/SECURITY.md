@@ -70,6 +70,21 @@ TOTP secret 是第二因素的根密钥：拿到它就能生成任意有效验�
 
 `x-forwarded-for` 不参与来源判定（防止伪造）；锁触发与限流耗尽时输出 `ctx.logger.warn` 并广播 `dsh-auth-gateway/brute-force` 事件（`{kind: 'lockout'|'global-rate-limit'|'otp-rate-limit', ...}`，JSON 负载，每个锁定/窗口一次）。认证事件与暴力破解告警同时**持久化落盘** `$DSH_HOME/auth-gateway/log/audit.log`（JSONL，每行一个 `{ts, kind, ip, reason?, ...}` 对象，文件 0600）：活跃文件按本地日历日轮转为 `audit.log.<YYYY-MM-DD>`，归档保留 90 天后删除；启动时收紧既有文件权限至 0600 并清理过期归档，优雅停机时等待在途写入落盘（仅硬崩溃可能丢失正在写入的最后一行）；写失败降级为告警日志且自动去重（首次即时上报，持续失败每 5 分钟提醒一次并附抑制计数，恢复时记录 info），绝不影响认证流程。
 
+### 未认证拒绝的响应形态
+
+认证门拒绝一个请求（未登录、引导未完成或 OTP 未验证）时，必须区分「浏览器页面导航」与「API/XHR 请求」：只有页面导航适合 302 到登录页；XHR/fetch 会自动跟随 302，拿到 200 的登录页 HTML 后仍继续轮询，在前置反代对 `/login` 限流时还会放大成重定向/429 风暴。判定只决定拒绝的**响应形态**，不是访问控制边界——被拒请求一律到不了上游，也不存在因 401 而非 302 产生的匿名放行。
+
+响应形态按以下顺序判定（路径已剥离 basePath）：
+
+1. 路径属于 `/api` 命名空间（`/api` 或其子路径），或命中配置项 `apiPrefixes` 中某个前缀（整段匹配，`/wallpaper-engine` 覆盖 `/wallpaper-engine/x` 而不覆盖 `/wallpaper-engineX`）→ **401 JSON**；
+2. 有 `Sec-Fetch-Mode` 时，以它为准：`navigate` 表示页面导航（302），其余值均返回 **401 JSON**，不再检查后续请求头。
+3. `X-Requested-With: XMLHttpRequest`（完整值匹配，不分大小写）→ **401 JSON**；其他值继续往下判定。
+4. 有 `Sec-Fetch-Dest` 时，`document`、`iframe`、`frame`、`embed` 或 `object` 表示页面导航，其余值返回 **401 JSON**。
+5. 有 `Accept` 时，只有列表里单独列出 `text/html`，且未指定 `q` 或权重有效且非零，才视为页面导航。仅有 `*/*`、`application/json` 或 `text/html;q=0` 均返回 **401 JSON**。
+6. 没有可判定的信号时，保留原有 302 跳转。
+
+401 响应始终是 `{ ok: false, error }`（`unauthenticated` / `onboarding-required` / `otp-required`），带 `cache-control: no-store`；页面导航收到 302、`Location` 按 basePath 拼接。`publicPaths` 匿名握手转发、`/login*` 等网关自有路由以及 WebSocket 升级拒绝均不受此判定影响。`apiPrefixes` 是给无法仅靠请求头区分的非浏览器/特殊客户端提供的显式覆盖，命中后即使请求头像页面导航也会得到 401 JSON。
+
 ### 转发与 fence
 
 网关转发前将 `Host`/`Origin` 改写为回环地址：内部 trust fence 的 LAN 信任列表基于 webserver 监听地址采样，而本插件把 webserver 绑定在 `127.0.0.1`，若不改写则 LAN 访问会被内部 403。改写是安全的——fence 的远程可达性防护职责已由网关 Cookie 门禁接管（跨站/DNS-rebinding 请求无会话 Cookie，在网关即被拒绝）。
@@ -82,7 +97,7 @@ TOTP secret 是第二因素的根密钥：拿到它就能生成任意有效验�
 
 这条放行的边界（全部由测试锁定）：
 
-- **只有这一条精确路径的一次 GET**：同一路径的其它方法、任何前缀相似的路径（`/oauth/callback-x`）仍按普通页面路径 302 到登录页；不接受通配符或查询串配置；
+- **只有这一条精确路径的一次 GET**：同一路径的其它方法、任何前缀相似的路径（`/oauth/callback-x`）仍受认证门拦截（页面导航 302，API 请求 401）；不接受通配符或查询串配置；
 - **条目按 basePath 剥离后的路径匹配**：与上游注册路径同一坐标系，所以子路径部署（如 `basePath: '/dsh'`）**不要**给条目加前缀——写成 `/dsh/oauth/callback` 会永不命中，豁免静默失效（账号登录永久停在「等待登录」，且没有任何告警）；
 - **不附带上游 bearer**：转发显式不附加上游凭据（既不铸 BrowserAuth cookie，也不带提供者请求头）——与公开静态资产同一口径（匿名流量不携带全权凭据）。dsh ≤ 0.2.2 的回调是一条不设浏览器认证的精确路由；0.2.3 起改为在路由准入**之前**执行的 `webserver/request` 监听器，同样不需要凭据；
 - **保留回环 Host**（dsh ≥ 0.2.3 必需）：0.2.3 的回调监听器只认 `Host === 发起登录时的浏览器 origin`（如 SSH 转发的 `127.0.0.1:8080`），按常规改写成内部端口会让回调永远错过。因此这条转发在浏览器 Host 是 `localhost` / `127.0.0.1` / `[::1]` 时原样保留；其它 Host 照旧改写——非回环 Host 本来就不可能是合法的回调 origin（上游 `loginOrigin` 只接受回环），在 0.2.3 上不会进入回调监听器，而是落进普通路由（探针得到 404，浏览器的跨站导航被来源检查判 403）。dsh ≤ 0.2.2 的回调路由不读 Host，保留与否行为一致；

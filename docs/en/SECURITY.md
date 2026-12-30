@@ -70,6 +70,21 @@ When the key comes from an environment variable, it should live on an encrypted 
 
 `x-forwarded-for` never counts toward source determination (anti-spoofing). Lockout triggers and exhausted rate-limit windows log via `ctx.logger.warn` and broadcast a `dsh-auth-gateway/brute-force` event (`{kind: 'lockout'|'global-rate-limit'|'otp-rate-limit', ...}`, JSON payload, once per lockout/window). Auth events and brute-force alerts are also **persisted** to `$DSH_HOME/auth-gateway/log/audit.log` (JSONL, one `{ts, kind, ip, reason?, ...}` object per line, file mode 0600): the live file rolls over per local calendar day into `audit.log.<YYYY-MM-DD>`, archives are kept for 90 days and then deleted; on startup the existing file's mode is tightened and expired archives pruned, and graceful shutdown drains in-flight writes (only a hard crash can lose the single line being written); write failures degrade to a warning log with dedupe (the first failure reports immediately, a sustained failure reminds at most every 5 minutes with a silenced count attached, and recovery logs an info) and never affect the auth flow.
 
+### Response shape of unauthenticated refusals
+
+When the auth gate refuses a request (not signed in, onboarding pending, or OTP verification pending), it must distinguish a **browser page navigation** from an **API/XHR request**: only page navigations belong on a 302 to the login page. XHR/fetch follows a 302 automatically, receives the 200 HTML login page, and keeps polling; when a reverse proxy rate-limits `/login`, this amplifies into a redirect/429 storm. The decision affects only the **response shape** of the refusal, not the access-control boundary — refused requests never reach the upstream, and answering 401 instead of 302 never grants anonymous access.
+
+The shape is chosen in this order (path already basePath-stripped):
+
+1. The path is in the `/api` namespace (`/api` or a sub-path), or matches a configured `apiPrefixes` entry (whole-segment match: `/wallpaper-engine` covers `/wallpaper-engine/x`, not `/wallpaper-engineX`) → **401 JSON**;
+2. If `Sec-Fetch-Mode` is present, `navigate` means page navigation (302); every other value means **401 JSON**, regardless of the remaining headers.
+3. `X-Requested-With: XMLHttpRequest` (exact value, case-insensitive) → **401 JSON**. Other values do not decide the response.
+4. If `Sec-Fetch-Dest` is present, `document`, `iframe`, `frame`, `embed`, or `object` means page navigation; any other destination means **401 JSON**.
+5. If `Accept` is present, only an explicit `text/html` media range with no `q` parameter or a valid, nonzero weight means page navigation. `*/*`, `application/json`, and `text/html;q=0` alone each get **401 JSON**.
+6. If no signal decides the response, keep the historical 302 redirect.
+
+The 401 body is always `{ ok: false, error }` (`unauthenticated` / `onboarding-required` / `otp-required`) with `cache-control: no-store`; page navigations receive 302 with `Location` carrying the basePath. The `publicPaths` anonymous handshake forwards, gateway-owned routes such as `/login*`, and WebSocket upgrade rejection are unaffected. `apiPrefixes` is an explicit override for non-browser or special clients that cannot be classified by headers alone: a match answers 401 JSON even when the request looks like a page navigation.
+
 ### Forwarding and the fence
 
 Before forwarding, the gateway rewrites `Host`/`Origin` to the loopback address: the internal trust fence's LAN trust list is sampled from the webserver's listening address, and since this plugin binds the webserver to `127.0.0.1`, LAN access would be 403'd internally without the rewrite. The rewrite is safe — the fence's remote-reachability duty has been taken over by the gateway cookie gate (cross-site/DNS-rebinding requests carry no session cookie and are rejected at the gateway).
@@ -82,7 +97,7 @@ One **upstream handshake** path **does not pass the authentication gate**: `publ
 
 The boundaries of this exemption (all locked by tests):
 
-- **One GET on this one exact path**: other methods on the same path, and any lookalike path (`/oauth/callback-x`), keep redirecting to the login page like any other page path; wildcards and query strings are rejected in configuration;
+- **One GET on this one exact path**: other methods on the same path, and any lookalike path (`/oauth/callback-x`), remain subject to the auth gate (302 for a page navigation, 401 for an API request); wildcards and query strings are rejected in configuration;
 - **Entries are matched against the basePath-stripped path**: the same coordinate system as the upstream's registered route, so a sub-path deployment (e.g. `basePath: '/dsh'`) must **not** prefix them — `/dsh/oauth/callback` would never match and the exemption would fail silently (account login stuck at "waiting for sign-in", with no warning at all);
 - **No upstream bearer**: the forward explicitly carries no upstream credential (neither a minted BrowserAuth cookie nor the provider header) — the same rule as public static assets (anonymous traffic must not carry a fully-privileged credential). On dsh ≤ 0.2.2 the callback is an exact route with no browser authentication; from 0.2.3 it is a `webserver/request` listener that runs **before** route admission, which needs no credential either;
 - **Loopback Host kept** (required on dsh ≥ 0.2.3): the 0.2.3 callback listener only matches `Host === the browser origin that started the login` (for example an SSH-forwarded `127.0.0.1:8080`), so the usual rewrite to the internal port would make every callback miss. This forward therefore keeps the browser Host when it is `localhost` / `127.0.0.1` / `[::1]`, and rewrites any other Host as usual — a non-loopback Host can never be a valid callback origin (the upstream `loginOrigin` accepts loopback only) and on 0.2.3 it misses the callback listener and falls into ordinary routing (404 for a probe, 403 from the source policy for a browser's cross-site navigation). The dsh ≤ 0.2.2 callback route never reads Host, so keeping it changes nothing there;

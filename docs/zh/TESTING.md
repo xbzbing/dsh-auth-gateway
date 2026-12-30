@@ -64,7 +64,7 @@ BASE=http://127.0.0.1:8002 INITIAL_PASSWORD=<控制台初始密码> PASSWORD=you
 BASE=http://127.0.0.1:8002 PASSWORD=your-password ./scripts/verify.sh
 ```
 
-覆盖：未认证 401/302、设置/登录/改密/登出全流程、已认证转发、**未认证 WebSocket 升级拒绝**、改密后旧会话吊销。**会真实修改密码**（最终密码为 `PASSWORD-new`）。
+覆盖：未认证页面导航（`Accept: text/html` 返回 302）和插件轮询（`Accept: */*` 返回 401）、设置/登录/改密/登出全流程、已认证转发、**未认证 WebSocket 升级拒绝**、改密后旧会话吊销。**会真实修改密码**（最终密码为 `PASSWORD-new`）。
 
 ## 隔离实例（临时 DSH_HOME）
 

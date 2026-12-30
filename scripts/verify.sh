@@ -38,7 +38,8 @@ echo "== targeting $BASE =="
 
 # ── unauthenticated gate ─────────────────────────────────────────────────
 check 'unauthenticated /api -> 401' 401 "$(code "$BASE/api/session.list" -X POST -H 'content-type: application/json' -d '{}')"
-check 'unauthenticated page -> 302' 302 "$(code "$BASE/")"
+check 'unauthenticated page -> 302' 302 "$(code "$BASE/" -H 'Accept: text/html')"
+check 'unauthenticated plugin poll -> 401' 401 "$(code "$BASE/wallpaper-engine/seasonal-row-state" -H 'Accept: */*')"
 
 # ── login ────────────────────────────────────────────────────────────────
 check 'wrong password -> 401' 401 "$(code "$BASE/login/auth" -X POST -H 'content-type: application/json' -d '{"password":"wrong-pass"}')"
@@ -55,7 +56,7 @@ if [ "$login_code" = "401" ]; then
     init_code="$(code "$BASE/login/auth" -c "$JAR" -X POST -H 'content-type: application/json' -d "$initial_body")"
     check 'initial password login -> 200' 200 "$init_code"
     # The session owes onboarding: pages redirect, APIs refuse.
-    check 'onboarding gate: / -> 302 /onboarding' 302 "$(code "$BASE/" -b "$JAR")"
+    check 'onboarding gate: / -> 302 /onboarding' 302 "$(code "$BASE/" -H 'Accept: text/html' -b "$JAR")"
     check 'onboarding gate: /api -> 401' 401 "$(code "$BASE/api/session.list" -b "$JAR" -X POST -H 'content-type: application/json' -d '{}')"
     ob_body="{\"oldPassword\":\"$INITIAL\",\"newPassword\":\"$PASSWORD\"}"
     check 'onboarding change password -> 200' 200 "$(code "$BASE/login/change" -b "$JAR" -X POST -H 'content-type: application/json' -d "$ob_body")"
@@ -68,7 +69,7 @@ else
 fi
 
 # ── authenticated access through the gate ────────────────────────────────
-check 'authenticated / -> forwarded' 200 "$(code "$BASE/" -b "$JAR")"
+check 'authenticated / -> forwarded' 200 "$(code "$BASE/" -H 'Accept: text/html' -b "$JAR")"
 api_code="$(code "$BASE/api/session.list" -b "$JAR" -X POST -H 'content-type: application/json' -d '{}')"
 if [ "$api_code" = "200" ] || [ "$api_code" = "404" ]; then
   pass=$((pass + 1)); printf 'ok   authenticated /api forwarded (got %s)\n' "$api_code"

@@ -64,7 +64,7 @@ The script distinguishes "fresh deployment (pass `INITIAL_PASSWORD`, goes throug
 BASE=http://127.0.0.1:8002 PASSWORD=your-password ./scripts/verify.sh
 ```
 
-Covers: unauthenticated 401/302, full settings/login/change/logout flow, authenticated forwarding, **unauthenticated WebSocket upgrade rejection**, old-session revocation after a password change. **It really changes the password** (the final password is `PASSWORD-new`).
+Covers: unauthenticated page navigation (302 with `Accept: text/html`) and plugin polling (401 with `Accept: */*`), full settings/login/change/logout flow, authenticated forwarding, **unauthenticated WebSocket upgrade rejection**, old-session revocation after a password change. **It really changes the password** (the final password is `PASSWORD-new`).
 
 ## Isolated instance (temporary DSH_HOME)
 

@@ -58,7 +58,7 @@ Meaning: the page loaded, but one `/plugins/<id>/client.js?rev=...` script faile
 | Source | Signature |
 |---|---|
 | dsh process not listening (restart window / boot failure) | nginx error log shows bursts of `connect() failed (111: Connection refused)`; matching access-log entries are 502 |
-| Gateway session lost mid-boot (with session persistence off, in-memory sessions die with the process; see [SECURITY.md](SECURITY.md) "Known limitations") | A single script request gets 302 → `/login`; the script receives HTML and fails to execute |
+| Gateway session lost mid-boot (with session persistence off, in-memory sessions die with the process; see [SECURITY.md](SECURITY.md) "Known limitations") | A script/API request gets 401 (a browser page navigation gets 302 → `/login`); the script cannot continue |
 | Cross-border link timeout | Browser shows `net::ERR_TIMED_OUT`; a retry recovers |
 
 **Diagnose**:
@@ -66,7 +66,7 @@ Meaning: the page loaded, but one `/plugins/<id>/client.js?rev=...` script faile
 ```sh
 tail -20 <nginx-logs>/dsh_error.log          # any connect() refused?
 curl -sI http://127.0.0.1:<internal-port>/plugins/@deepseek-ai/dsh-client-modules/client.js   # direct upstream
-curl -skI https://<domain>/                    # full chain (unauthenticated should 302 → /login)
+curl -skI -H 'Accept: text/html' https://<domain>/                    # full chain (unauthenticated should 302 → /login)
 ```
 
 As long as the process is alive and the session valid, the gateway forwards byte-for-byte; bundle loading never fails because of the gateway.
@@ -220,7 +220,7 @@ map $http_upgrade $connection_upgrade {
    - `publicPaths: []` closes the exemption entirely (the default is `['/oauth/callback']`);
    - entries match the **basePath-stripped** path, so a sub-path deployment that writes `/dsh/oauth/callback` will **never** match — it must be `/oauth/callback`;
    - reserved paths (`/`, `/api*`, `/connect`, …) are refused at load, so account sign-in may only use upstream handshake endpoints;
-3. Confirm the exemption is live with an anonymous probe: request `http://<gateway host>:<port>/oauth/callback?code=x&state=y` — with **no sign-in in flight** the upstream answers 404 (which proves the request crossed the gateway); a 302 to `/login` means the exemption is not in effect;
+3. Confirm the exemption is live with an anonymous probe: send a GET with `Accept: text/html` to `http://<gateway host>:<port>/oauth/callback?code=x&state=y` — with **no sign-in in flight** the upstream answers 404 (which proves the request crossed the gateway); a 302 to `/login` means the exemption is not in effect;
 4. **On dsh ≥ 0.2.3, confirm the gateway is ≥ 0.9.0**: the 0.2.3 callback matches by `Host === the browser origin that started the login`, and gateway ≤ 0.8.7 rewrites Host to the internal port, so the callback never matches — with exactly the symptom of this section (the probe still answers 404 and cannot tell the two apart). From 0.9.0 the `publicPaths` forward keeps the browser's loopback Host; see [SECURITY.md](SECURITY.md#anonymous-upstream-handshake-paths).
 
 **Fix**: correct `publicPaths` and **start a fresh sign-in** — a consumed `authorize_id` cannot be reused.

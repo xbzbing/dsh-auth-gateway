@@ -607,6 +607,12 @@ test('gate shape: an unverified session on a page path is sent to /otp/verify', 
   const page = await request('/plugins/app.js', { cookie })
   assert.equal(page.status, 302)
   assert.equal(page.headers.location, '/otp/verify')
+  const fetchLike = await request('/plugins/app.js', {
+    cookie, headers: { accept: '*/*', 'sec-fetch-mode': 'cors', 'sec-fetch-dest': 'empty' },
+  })
+  assert.equal(fetchLike.status, 401, 'fetch-shaped refusal must not redirect while 2FA is pending')
+  assert.deepEqual(JSON.parse(fetchLike.body), { ok: false, error: 'otp-required' })
+  assert.equal(fetchLike.headers['cache-control'], 'no-store')
   await stopGateway()
 })
 

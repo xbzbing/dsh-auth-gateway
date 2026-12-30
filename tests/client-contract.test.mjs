@@ -21,9 +21,26 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
+import { isValidCookieName, cookieNameChangeAction } from '../client/src/cookie-name.js'
 
 const code = readFileSync(new URL('../client/index.js', import.meta.url), 'utf8')
 const source = readFileSync(new URL('../client/src/index.jsx', import.meta.url), 'utf8')
+
+/** Extract one brace-balanced function/block starting at `marker`. */
+function functionBlock(text, marker) {
+  const start = text.indexOf(marker)
+  assert.ok(start !== -1, `missing ${marker}`)
+  let depth = 0
+  const open = text.indexOf('{', start)
+  for (let i = open; i < text.length; i++) {
+    if (text[i] === '{') depth++
+    else if (text[i] === '}') {
+      depth--
+      if (depth === 0) return text.slice(start, i + 1)
+    }
+  }
+  assert.fail(`unbalanced block ${marker}`)
+}
 
 function loadBundle() {
   let handoff = null
@@ -217,7 +234,7 @@ test('client apply() registers dictionaries and the settings.section slot', () =
   assert.equal(typeof registered.inject, 'function', 'inject face must be a function')
   const props = registered.inject()
   assert.ok(props.api, 'component props must include the api object')
-  for (const method of ['getSettings', 'getVersion', 'checkForUpdates', 'enableOtp', 'verifyOtpSetup', 'disableOtp', 'changePassword', 'logout']) {
+  for (const method of ['getSettings', 'getVersion', 'checkForUpdates', 'enableOtp', 'verifyOtpSetup', 'disableOtp', 'changePassword', 'logout', 'setCookieName', 'resetCookieName']) {
     assert.equal(typeof props.api[method], 'function', `api.${method} must be a function`)
   }
   assert.equal(typeof registeredComponent, 'function', 'register must receive the component')
@@ -287,6 +304,67 @@ test('component takes no ctx prop and never fetches directly', () => {
   // (reverse-proxy) deployments.
   assert.ok(source.includes('__dshAuthGatewayBasePath__'),
     'panel must derive its API base from the injected basePath global')
+})
+
+test('cookie-name changes confirm the sign-out, guard double submits and use the basePath', () => {
+  const card = readFileSync(new URL('../client/src/cookie-name-card.jsx', import.meta.url), 'utf8')
+  const dialog = readFileSync(new URL('../client/src/cookie-name-dialog.jsx', import.meta.url), 'utf8')
+  assert.ok(!card.includes('fetch('), 'the card must not send the request itself')
+  assert.ok(dialog.includes('role="dialog"') && dialog.includes('aria-modal="true"'),
+    'a real name change opens a modal confirmation')
+  const onKey = functionBlock(dialog, 'const onKey = (event) =>')
+  assert.ok(onKey.includes("event.key === 'Escape'") && onKey.includes('claim(event)'),
+    'the key handler claims Escape before the host settings panel sees it')
+  assert.ok(onKey.includes("event.key !== 'Tab'") && onKey.includes('first.focus()')
+    && onKey.includes('event.shiftKey') && onKey.includes('items.length === 0'),
+    'Tab stays trapped in the dialog, including when every button is disabled')
+  assert.ok(dialog.includes('addEventListener(\'keydown\', onKey, true)'),
+    'the dialog listens in the capture phase')
+  assert.ok(dialog.includes('disabled={saving}') && onKey.includes('if (!saving) onCancel()'),
+    'the dialog cannot be dismissed while the change is in flight')
+  const submit = functionBlock(source, 'async function submitCookieNameChange')
+  assert.ok(submit.includes('if (savingCookieName) return'),
+    'a repeated click/Enter must not POST twice')
+  const confirm = functionBlock(source, 'function confirmCookieNameChange')
+  assert.ok(confirm.includes('if (savingCookieName || cookieNameDialog === null) return'),
+    'the dialog confirm handler must also refuse a second submit while in flight')
+  assert.ok(submit.includes('if (data.changed === true)'),
+    'only an actual change triggers the all-devices sign-out message')
+  assert.ok(submit.includes("location.href = BASE + '/login'"),
+    'the submit handler returns to login through the injected basePath')
+  const request = functionBlock(source, 'function requestCookieNameChange')
+  assert.ok(request.includes('cookieNameChangeAction'),
+    'the click handler validates the draft through the unit-tested helper before opening the dialog')
+  assert.ok(source.includes('cfg.cookieName') && source.includes('cfg.cookieNameSource') && source.includes('cfg.cookieNameDeployment'),
+    'the panel reads the effective name, its source and the deployment fallback')
+  assert.ok(source.includes('setCookieName: async') && source.includes('resetCookieName: async'),
+    'the api factory exposes both cookie-name writes')
+  assert.ok(code.includes('cookie-name-dialog-title') && code.includes('setCookieName')
+    && code.includes('cookieNameChangeAction') && code.includes('epoch-unavailable'),
+    'the built bundle carries the dialog, write methods, prevalidation helper and epoch refusal')
+})
+
+test('cookie-name client helper rejects invalid drafts before the confirmation', () => {
+  for (const name of ['dsh_auth', 'Gateway_Auth_3083', 'a', 'x'.repeat(128)]) {
+    assert.equal(isValidCookieName(name), true, `${name} must be accepted`)
+  }
+  for (const name of ['', ' ', 'a b', 'a;b', '__Host-x', '__secure-x', '__Http-x', 'x'.repeat(129), 42, null]) {
+    assert.equal(isValidCookieName(name), false, `${String(name)} must be rejected`)
+  }
+  const base = { saving: false, source: 'panel', current: 'dsh_auth', deployment: 'dsh_auth', draft: 'dsh_auth' }
+  assert.deepEqual(cookieNameChangeAction({ ...base, draft: 'bad name' }), { kind: 'invalid' },
+    'an invalid draft must be rejected before any destructive dialog')
+  assert.deepEqual(cookieNameChangeAction({ ...base, draft: 'panel_auth' }),
+    { kind: 'confirm', name: 'panel_auth', reset: false })
+  assert.deepEqual(cookieNameChangeAction({ ...base, saving: true, draft: 'panel_auth' }), { kind: 'ignore' })
+  assert.deepEqual(cookieNameChangeAction({ ...base }), { kind: 'ignore' },
+    'saving the effective name is a no-op')
+  assert.deepEqual(cookieNameChangeAction({ ...base, reset: true }),
+    { kind: 'submit', name: 'dsh_auth', reset: true },
+    'a redundant override reset applies without a destructive dialog')
+  assert.deepEqual(cookieNameChangeAction({ ...base, source: 'deployment', reset: true }), { kind: 'ignore' })
+  assert.deepEqual(cookieNameChangeAction({ ...base, current: 'panel_auth', reset: true }),
+    { kind: 'confirm', name: 'dsh_auth', reset: true })
 })
 
 test('panel api factory exposes the cookie-secure write methods', () => {

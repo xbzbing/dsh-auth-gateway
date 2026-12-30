@@ -10,12 +10,12 @@ host（零构建，node:crypto / node:http）
 ├── lib/lan-trust-script.js # 认证后 LAN trust 引导脚本（index 注入；透传代理仅拦截 client-connection 注册，翻转 isLoopback）
 ├── lib/gateway.js    # 认证网关：HTTP/WS 拦截与转发、认证状态机、防爆破三层、防重放、basePath 路由/跳转/转发剥离、登录审计事件、静态资产免认证
 ├── lib/gateway-otp.js # OTP 路由 handler（/otp/setup|enable|verify-setup|verify|verify-backup|disable，自 gateway.js 拆分）
-├── lib/gateway-panel-api.js # 设置面板 API（/login-api/*：settings、session 探针、cookie-secure 运行时覆盖、version）
+├── lib/gateway-panel-api.js # 设置面板 API（/login-api/*：settings、session 探针、cookie-name / cookie-secure 运行时覆盖、version）
 ├── lib/forward.js    # HTTP/WS 转发管道（Host/Origin 回环改写、upgrade 双向管道、lanAddresses）
 ├── lib/upstream-auth.js # dsh 0.1.2–0.2.2 上游浏览器认证桥接（经 credentials 服务读密钥、为回环一跳铸同构 cookie；含 record 晚到快速重试/后台轮询与轮换重铸）
 ├── lib/upstream-provider.js # dsh ≥ 0.2.3 上游官方认证提供者（connection:authentication 注册，旧版回退 connection.authentication；网关 owner Peer、进程内随机凭据请求头；见 ../adr/0001）；会话持久化的取舍见 [ADR-0002](../adr/0002-session-persistence.md)
 ├── lib/auth.js       # 会话表与 Cookie：256-bit token、onboarding/OTP 状态标记、改密吊销；可选注入持久化半（写盘 best-effort、吊销 strict/fail-closed）
-├── lib/session-store.js # 会话表可选落盘（默认关闭）：sessions.json，AES-256-GCM 密封、0600 原子写、密码/OTP 指纹绑定（不匹配即整表丢弃）、加载失败降级空表
+├── lib/session-store.js # 会话表可选落盘（默认关闭）：sessions.json，AES-256-GCM 密封、0600 原子写、密码/OTP/有效 Cookie 名称指纹及单调代际绑定（不匹配即整表丢弃，旧文件无 Cookie 字段时仅在部署名且代际 0 下兼容恢复）、加载失败降级空表
 ├── lib/rate-limit.js # 三层防爆破状态机（全局窗口 / 按地址锁定 / OTP 窗口）
 ├── lib/paths.js      # $DSH_HOME 路径解析（凭据目录、审计日志目录）
 ├── lib/audit-log.js  # 审计日志文件 sink（JSONL，$DSH_HOME/auth-gateway/log/audit.log，按天轮转、保留 90 天）
@@ -40,11 +40,13 @@ client（可选，源码构建）
 ├── client/src/locales.js       # 中英文字典（自有命名空间）
 ├── client/src/styles.js        # dsh 设计 token 与共享样式对象
 ├── client/src/ui.jsx           # Button / Pill / StatusBanner / Icon（内联 SVG）/ Switch（role=switch）原语
-├── client/src/*-card.jsx       # 展示卡片（OTP/改密/会话/Cookie Secure/会话持久化/关于）：只吃 props，无 state 无请求
+├── client/src/*-card.jsx       # 展示卡片（OTP/改密/会话/Cookie Secure/Cookie 名称/会话持久化/关于）：只吃 props，无 state 无请求
 ├── client/src/section-icon.jsx # 设置导航图标（官方 settings.section.icon 插槽，id 与本插件 section 一致，替换未知 id 的齿轮回退）
 ├── client/src/otp-setup-dialog.jsx # OTP 绑定弹窗（扫码 / 验证 / 一次性备份码）
 ├── client/src/session-persistence-dialog.jsx # 会话持久化开关的密码二次确认弹窗（捕获阶段接管 Escape/Tab）
+├── client/src/cookie-name-dialog.jsx # 会话 Cookie 名称变更的确认弹窗（捕获阶段接管 Escape/Tab）
 ├── client/src/cookie-secure.js # Cookie Secure 状态推导（纯函数，单测）
+├── client/src/cookie-name.js # Cookie 名称校验与变更决策（纯函数，单测；无效草稿不弹确认框）
 ├── client/src/update-notice.js # 更新提示推导（纯函数，单测）
 └── client/build.mjs            # esbuild 构建 → client/index.js（dsh 经 exports["./client"] 服务）
 
@@ -55,7 +57,7 @@ scripts / tests
 ├── scripts/verify.sh         # curl 门禁验证（401/302/WS 拒绝/锁定）
 ├── scripts/reset.mjs         # dsh-auth-gateway-reset：仅删 password.json（双语输出）
 ├── scripts/uninstall.mjs     # dsh-auth-gateway-uninstall：删整个 auth-gateway/（双语输出）
-└── tests/                    # 25 个 node:test 套件（gateway/config/policy/otp/locale/basepath/forward/upstream-auth/rate-limit/cookie-secure/audit-log 等；完整清单见 package.json 的 test script）
+└── tests/                    # 27 个 node:test 套件（gateway/config/policy/otp/locale/basepath/forward/upstream-auth/rate-limit/cookie-secure/cookie-name-panel/audit-log 等；完整清单见 package.json 的 test script）
 ```
 
 设计要点：
@@ -68,7 +70,7 @@ scripts / tests
 - **唯一的对外请求，且默认关闭**：`lib/update-check.js` 向公共 npm registry 查询 `latest` 标签，用于面板的「检查更新」（版本号与仓库链接本身来自本机 `package.json`，离线可见）。自动检查默认**关闭**（`updateCheck: false`），全新安装不联网；触发方式只有两种——用户在「关于」卡片点「检查更新」（`GET /login-api/version?refresh=1`），或部署方把 `updateCheck` 设为 `true` 让面板打开时自动查一次。约束是硬性的：**不在认证或面板的关键路径上**、结果与失败都进内存缓存（成功 6h / 失败 15min，手动重复点击另有 5s 下限）、绝不抛错（失败降级为「无法检查」而非「已是最新」）、过期结果不再当作结论展示（`lastKnown()` 只报 TTL 内的缓存）。详见 SECURITY.md；
 - **页面双语**：`lib/locale.js` 读取官方 `settings` 服务的 `locale.preference`，再回退请求 `Accept-Language` 和 zh；错误消息集中在 `lib/errors.js` 一处维护（登录失败统一返回单一 `invalid-credentials` 码，防凭据枚举）；
 - **登录审计**：登录成功/失败/登出/改密/OTP 启停经 `gateway.onAuthEvent` 回调输出审计日志（`ctx.logger.info`，仅事件种类 + IP + 原因，绝不记录凭据），并与暴力破解告警（`onSecurityEvent`）一同经 lib/audit-log.js 追加写入 `$DSH_HOME/auth-gateway/log/audit.log`（JSONL，按天轮转、保留 90 天；写失败只告警、不影响认证流程）——当前 dsh 运行时的 `ctx.logger` 仅入内存缓冲，该文件是唯一持久审计记录；
-- **存储**：原子写（temp + rename）、0600/0700，与密码同模式；OTP 密钥以 AES-256-GCM 加密存储（主密钥来自 `DSH_AUTH_GATEWAY_MASTER_KEY` 或 `auth-gateway/otp-master.key`，见 SECURITY.md）；会话表持久化（默认关闭）复用同一主密钥密封 `sessions.json`，并绑定密码/OTP 指纹——凭据变更后整表在下次加载时丢弃，关闭持久化的启动也会删除遗留文件（见 [ADR-0002](../adr/0002-session-persistence.md)）。
+- **存储**：原子写（temp + rename）、0600/0700，与密码同模式；OTP 密钥以 AES-256-GCM 加密存储（主密钥来自 `DSH_AUTH_GATEWAY_MASTER_KEY` 或 `auth-gateway/otp-master.key`，见 SECURITY.md）；会话表持久化（默认关闭）复用同一主密钥密封 `sessions.json`，并绑定密码、OTP 与有效 Cookie 名称的指纹——凭据或 Cookie 名称变更后整表在下次加载时丢弃（旧版无 Cookie 绑定的文件仅在有效名称等于部署配置时兼容恢复），关闭持久化的启动也会删除遗留文件（见 [ADR-0002](../adr/0002-session-persistence.md)）。
 
 ## 构建
 

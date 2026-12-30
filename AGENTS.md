@@ -10,7 +10,7 @@ index.js        插件入口：gateway 生命周期、tapIndex 注入（randomUU
 lib/
   gateway.js    认证门禁：路由、认证状态机（会话/onboarding/OTP 三态）、三层防爆破、basePath 剥离
   gateway-otp.js OTP 路由 handler（自 gateway.js 拆分，经 priv 桥接访问网关私有方法）
-  gateway-panel-api.js 设置面板 API（/login-api/*，含 cookieSecure 运行时覆盖）
+  gateway-panel-api.js 设置面板 API（/login-api/*，含 cookieName / cookieSecure / sessionPersistence 运行时覆盖）
   forward.js    HTTP/WS 转发管道：Host/Origin 回环改写、upgrade 双向管道、lanAddresses
   upstream-auth.js 上游 BrowserAuth cookie 铸造（credentials record 读密钥 + 缓存；dsh <= 0.2.2 回退路径）
   upstream-provider.js 上游官方认证提供者（dsh >= 0.2.3：connection:authentication，旧版回退 connection.authentication；进程内随机凭据请求头，见 docs/adr/0001）
@@ -21,7 +21,7 @@ lib/
   errors.js     页面错误文案总字典（中英；errorsFor 按页选取 + 场景覆盖）
   store.js      密码存储（异步 scrypt，$DSH_HOME/auth-gateway/password.json）
   session-store.js 会话表可选持久化（默认关闭）：sessions.json AES-256-GCM 密封、0600 原子写、
-                密码/OTP 指纹绑定；加载失败一律丢弃文件，绝不阻塞登录页
+                密码/OTP/有效 Cookie 名称指纹及单调代际绑定；加载失败一律丢弃文件，绝不阻塞登录页
   otp-store.js  OTP 记录（mtime+size 缓存；secret AES-256-GCM 密封落盘）
   otp-crypto.js 主密钥解析（env > key 文件）与 seal/unseal；解密失败分类为 OTPCryptoError
   totp.js       TOTP RFC 6238/4226 + 备份码；qr-svg.js 零依赖 QR SVG
@@ -33,8 +33,8 @@ lib/
   update-check.js 新版本检查：唯一的对外请求（npm registry latest），默认不自动发起、仅手动按钮或 updateCheck=true 触发；TTL 缓存、绝不抛错
   lan-trust-script.js 认证后 LAN trust bootstrap（透传代理仅拦截 connection 注册，见下方安全例外）
 client/         设置面板（slot settings.section）；src/index.jsx 为容器（全部 state/handler + api 工厂 + slot 注册），
-                展示卡片 src/*-card.jsx 与 src/otp-setup-dialog.jsx、src/session-persistence-dialog.jsx
-                （只吃 props、无 state 无请求）、
+                展示卡片 src/*-card.jsx 与 src/otp-setup-dialog.jsx、src/session-persistence-dialog.jsx、
+                src/cookie-name-dialog.jsx（只吃 props、无 state 无请求）、
                 字典 src/locales.js、设计 token/样式 src/styles.js、原语 src/ui.jsx；
                 index.js+.map 为入库构建产物（npm run build:client 重建）
 locale/          插件管理页展示用的标题/描述字典（zh.json / en.json）；icon.svg 为插件图标（package.json 的 icon 字段），dsh 0.1.7 起不执行插件代码即可读取
@@ -72,9 +72,9 @@ npm run deploy        # 语法检查 → 类型检查 → 测试 → 同步到 $
 - **新增 lib 文件必须同步两处清单**：package.json 的 `test` script（测试可见性）与 scripts/deploy.sh 的 `JS_FILES`（部署同步按显式列表复制，不在列表即不到达已安装副本）。展示资源（`locale/*.json`、`icon.svg`）同样按 deploy.sh 的 `RESOURCE_FILES` 显式列表同步，并需在 package.json 的 `files` 中声明才随 npm 包分发。
 - **Cordis patch 的 `config:` 是整对象替换**：profile patch 覆盖字段时必须重申 bundle patch 的全部字段（含 `!!js` 动态端口表达式），漏写即回退默认值。
 - **客户端面板经注入的 basePath 全局量构造 API 路径**（`window.__dshAuthGatewayBasePath__`，由 index.js tapIndex 写入）：面板内禁止根绝对路径 fetch/跳转，否则子路径部署失效。
-- **client 契约测试对 `client/src/index.jsx` 做源码字符串断言**：`tests/client-contract.test.mjs` 用 `source.includes(...)` 在 **index.jsx 文本**上钉住 `config?.['dsh-auth-gateway']`、`cfg.cookieSecure`、`cfg.cookieSecureSource`、`data.requestSecure`、`setCookieSecure: async`、`resetCookieSecure: async`、`const inject = ['slots', 'locale', 'connection']`、`function UserSettingsPanel({ api, t })`、`__dshAuthGatewayBasePath__`，并断言不得出现 `MutationObserver`/`NAV_MARKER`。因此全部 state/handler 与 api 工厂必须留在 index.jsx；把**展示**卡片拆到 `src/*-card.jsx` 是安全的（它们只吃 props），但搬走上述任一字符串前，必须同步把该测试的 `source` 改成 `client/src/` 下全部源码的拼接，否则测试会静默失败或被迫回退重构。
+- **client 契约测试对 `client/src/index.jsx` 做源码字符串断言**：`tests/client-contract.test.mjs` 用 `source.includes(...)` 在 **index.jsx 文本**上钉住 `config?.['dsh-auth-gateway']`、`cfg.cookieSecure`、`cfg.cookieSecureSource`、`data.requestSecure`、`setCookieSecure: async`、`resetCookieSecure: async`、`const inject = ['slots', 'locale', 'connection']`、`function UserSettingsPanel({ api, t })`、`__dshAuthGatewayBasePath__`，并断言不得出现 `MutationObserver`/`NAV_MARKER`；Cookie 名称的提交/点击 handler 与纯校验模块 `src/cookie-name.js` 另有锚定断言与分支单测。因此全部 state/handler 与 api 工厂必须留在 index.jsx；把**展示**卡片拆到 `src/*-card.jsx` 是安全的（它们只吃 props），但搬走上述任一字符串前，必须同步把该测试的 `source` 改成 `client/src/` 下全部源码的拼接，否则测试会静默失败或被迫回退重构。
 - **面板图标统一画在 16 网格上**：`Icon`（client/src/ui.jsx）用 `viewBox="0 0 16 16"`，笔画落在约 2–14、`strokeWidth` 1.3——这是宿主自己的 medium 笔画（`ICON_MEDIUM_STROKE`），`settings.section.icon` 的光学尺寸就是这个网格（官方 nav 图标 ink 宽约 11.3–12.3px）。画在 20 网格再缩到 16px 会比相邻图标小约 20%，笔画用 1.5 又比相邻图标重一档，导航栏里都肉眼可见。**画锁要有锁的比例**：锁体宽高比控制在 ~1.2–1.3:1（早期 11.4×7 的扁盒子加个短 shackle 会被读成手提箱），横档宽度约锁体 55–60%，腿长要够，让 U 形在 16px 下仍可辨认。
-- **自建弹窗必须自己接管 Escape/Tab**：设置面板宿主用 document 级（冒泡阶段）的 Escape 关闭自己，面板内的自建 dialog 若只监听冒泡，按 Escape 会连带关掉整个设置面板。`session-persistence-dialog.jsx` 的做法是在 document 上用**捕获阶段**监听，`preventDefault()` + `stopImmediatePropagation()` 抢占 Escape，并把 Tab 限制在弹窗内；新增弹窗照此办理。
+- **自建弹窗必须自己接管 Escape/Tab**：设置面板宿主用 document 级（冒泡阶段）的 Escape 关闭自己，面板内的自建 dialog 若只监听冒泡，按 Escape 会连带关掉整个设置面板。`session-persistence-dialog.jsx` 与 `cookie-name-dialog.jsx` 的做法是在 document 上用**捕获阶段**监听，`preventDefault()` + `stopImmediatePropagation()` 抢占 Escape，并把 Tab 限制在弹窗内（保存中所有按钮禁用时也不让 Tab 逃逸）；新增弹窗照此办理。
 - **`settings.section` 的 `order` 必须严格大于官方全部 section 的最大值**：slot 列表按 `order` 稳定排序，与官方取值相等时位置由插件加载顺序决定；第三方面板必须落在所有官方菜单之后。
 - **登录失败只返回统一错误码** `invalid-credentials`（防凭据枚举）；受保护流程（OTP 绑定/禁用）才允许细分错误码。页面文案一律走 lib/errors.js 字典，不硬编码。
 - **安全状态变更必须留审计**：登录/登出/改密/OTP 启停经 `onAuthEvent` 输出（只含 kind/ip/reason，绝不带凭据），并与暴力破解告警（`onSecurityEvent`）一同落盘 `audit.log`（lib/audit-log.js）；错误密码计入与登录共享的按地址锁定。

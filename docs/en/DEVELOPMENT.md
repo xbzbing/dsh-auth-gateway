@@ -10,12 +10,12 @@ host (zero build, node:crypto / node:http)
 ├── lib/lan-trust-script.js # Authenticated LAN trust bootstrap (injected by index; pass-through proxy intercepts only the client-connection registration to flip isLoopback)
 ├── lib/gateway.js    # Auth gateway: HTTP/WS interception & forwarding, auth state machine, three-layer brute-force protection, replay protection, basePath routing/redirect/forward stripping, login-audit events, static-asset pass-through
 ├── lib/gateway-otp.js # OTP route handlers (/otp/setup|enable|verify-setup|verify|verify-backup|disable, split out of gateway.js)
-├── lib/gateway-panel-api.js # Settings-panel API (/login-api/*: settings, session probe, cookie-secure runtime override, version)
+├── lib/gateway-panel-api.js # Settings-panel API (/login-api/*: settings, session probe, cookie-name / cookie-secure runtime overrides, version)
 ├── lib/forward.js    # HTTP/WS forwarding plumbing (loopback Host/Origin rewrite, upgrade piping, lanAddresses)
 ├── lib/upstream-auth.js # dsh 0.1.2–0.2.2 upstream browser-auth bridge (secret via the credentials service, minted loopback-hop cookie; record-late fast retry / background probing and rotation re-mint)
 ├── lib/upstream-provider.js # dsh ≥ 0.2.3 official upstream authentication provider (connection:authentication registration, legacy connection.authentication fallback; gateway owner Peer, per-process random credential header; see ../adr/0001)
 ├── lib/auth.js       # Session table & cookies: 256-bit tokens, onboarding/OTP state flags, revocation on password change; optionally takes a persistence half (best-effort writes, strict/fail-closed revocations)
-├── lib/session-store.js # Optional session-table persistence (OFF by default): sessions.json, AES-256-GCM sealed, 0600 atomic write, password/OTP fingerprint binding (a mismatch discards the whole table), load failures degrade to an empty table
+├── lib/session-store.js # Optional session-table persistence (OFF by default): sessions.json, AES-256-GCM sealed, 0600 atomic write, password/OTP/effective-cookie-name fingerprints plus a monotonic generation (a mismatch discards the whole table; a legacy file without the cookie field is accepted only under the deployment name with generation 0), load failures degrade to an empty table
 ├── lib/rate-limit.js # Three-layer brute-force state machine (global window / per-address lockout / OTP window)
 ├── lib/paths.js      # $DSH_HOME path resolution (credential dir, audit-log dir)
 ├── lib/audit-log.js  # Audit-log file sink (JSONL, $DSH_HOME/auth-gateway/log/audit.log, daily rotation, 90-day retention)
@@ -40,11 +40,13 @@ client (optional, source-built)
 ├── client/src/locales.js       # zh/en dictionaries (own namespace)
 ├── client/src/styles.js        # dsh design tokens + shared style objects
 ├── client/src/ui.jsx           # Button / Pill / StatusBanner / Icon (inline SVG) / Switch (role=switch) primitives
-├── client/src/*-card.jsx       # Presentational cards (OTP/password/session/cookie-Secure/session-persistence/about): props in, no state or requests
+├── client/src/*-card.jsx       # Presentational cards (OTP/password/session/cookie-Secure/cookie-name/session-persistence/about): props in, no state or requests
 ├── client/src/section-icon.jsx # Settings nav icon (official settings.section.icon slot, id equal to this plugin's section, replacing the gear fallback for unknown ids)
 ├── client/src/otp-setup-dialog.jsx # OTP setup dialog (scan / verify / one-time backup codes)
 ├── client/src/session-persistence-dialog.jsx # Password confirmation dialog for the persistence switch (owns Escape/Tab in the capture phase)
+├── client/src/cookie-name-dialog.jsx # Confirmation dialog for a session-cookie name change (owns Escape/Tab in the capture phase)
 ├── client/src/cookie-secure.js # Cookie-Secure state derivation (pure, unit-tested)
+├── client/src/cookie-name.js # Cookie-name validation and change decision (pure, unit-tested; invalid drafts never open the dialog)
 ├── client/src/update-notice.js # Update-notice derivation (pure, unit-tested)
 └── client/build.mjs            # esbuild build → client/index.js (served by dsh via exports["./client"])
 
@@ -55,7 +57,7 @@ scripts / tests
 ├── scripts/verify.sh         # curl gate verification (401/302/WS rejection/lockout)
 ├── scripts/reset.mjs         # dsh-auth-gateway-reset: deletes only password.json (bilingual output)
 ├── scripts/uninstall.mjs     # dsh-auth-gateway-uninstall: deletes the whole auth-gateway/ (bilingual output)
-└── tests/                    # 25 node:test suites (gateway/config/policy/otp/locale/basepath/forward/upstream-auth/rate-limit/cookie-secure/audit-log and more; the full list is in package.json's test script)
+└── tests/                    # 27 node:test suites (gateway/config/policy/otp/locale/basepath/forward/upstream-auth/rate-limit/cookie-secure/audit-log and more; the full list is in package.json's test script)
 ```
 
 Design points:
@@ -68,7 +70,7 @@ Design points:
 - **The one outbound request, off by default**: `lib/update-check.js` queries the public npm registry for the `latest` tag behind the panel's "check for updates" action (the version number and repository link come from the local `package.json` and need no network). Automatic checks are **off** by default (`updateCheck: false`), so a fresh install never calls out; exactly two things trigger a request — a user pressing the button (`GET /login-api/version?refresh=1`), or the operator enabling `updateCheck` so opening the panel checks once. The constraints are hard: **never on the auth or panel critical path**, results AND failures are cached in memory (6h success / 15min failure, plus a 5s floor on repeated manual clicks), it never throws (a failure degrades to "cannot check", never to "up to date"), and an expired result is not presented as a verdict (`lastKnown()` reports only a cache entry within its TTL). See SECURITY.md;
 - **Bilingual pages**: `lib/locale.js` reads `locale.preference` from the official `settings` service, then falls back to the request's `Accept-Language` and zh; error messages are maintained in one place, `lib/errors.js` (login failures return the single `invalid-credentials` code to prevent credential enumeration);
 - **Login audit**: login success/failure/logout/password change and OTP enable/disable go through the `gateway.onAuthEvent` callback to the audit log (`ctx.logger.info`, only event kind + IP + reason — never credentials) and, together with brute-force alerts (`onSecurityEvent`), are appended by lib/audit-log.js to `$DSH_HOME/auth-gateway/log/audit.log` (JSONL, daily rotation, 90-day retention; write failures only warn and never touch the auth flow) — the current dsh runtime keeps `ctx.logger` records in an in-memory buffer only, so this file is the single persistent audit record;
-- **Storage**: atomic writes (temp + rename), 0600/0700, same pattern as the password; the OTP secret is stored AES-256-GCM encrypted (master key from `DSH_AUTH_GATEWAY_MASTER_KEY` or `auth-gateway/otp-master.key`, see SECURITY.md). Optional session persistence (off by default) seals `sessions.json` with the same master key and binds it to the password/OTP fingerprints — a credential change discards the whole table on the next load, and an OFF start deletes a leftover file (see [ADR-0002](../adr/0002-session-persistence.md)).
+- **Storage**: atomic writes (temp + rename), 0600/0700, same pattern as the password; the OTP secret is stored AES-256-GCM encrypted (master key from `DSH_AUTH_GATEWAY_MASTER_KEY` or `auth-gateway/otp-master.key`, see SECURITY.md). Optional session persistence (off by default) seals `sessions.json` with the same master key and binds it to the password, OTP and effective cookie-name fingerprints — a credential or cookie-name change discards the whole table on the next load (legacy files without a cookie binding restore only while the effective name equals the deployment config), and an OFF start deletes a leftover file (see [ADR-0002](../adr/0002-session-persistence.md)).
 
 ## Build
 

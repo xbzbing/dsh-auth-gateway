@@ -187,12 +187,35 @@ test('dsh >= 0.2.3: a present registry selects provider mode and never reads the
     assert.equal(providers.length, 1)
     assert.ok(!capture.readKeys.includes('client-connection/browser-session'),
       `provider mode must not read the dsh browser-session secret, read: ${capture.readKeys.join(', ')}`)
+    assert.ok(capture.readKeys.includes('dsh-auth-gateway/cookie-name'),
+      'startup must read the panel cookie-name override before constructing the gateway')
     assert.ok(capture.infos.some((line) => line.includes('官方认证提供者')), capture.infos.join(' | '))
     // The registration belongs to the child scope (ConnectionAuthentication
     // resolves `this.ctx` to the calling scope), so unloading the gateway
     // must withdraw it — see ADR-0001.
     await capture.disposeChildScopes()
     assert.equal(providers.length, 0, 'disposing the child scope withdraws the provider')
+  } finally {
+    await capture.cleanup()
+  }
+})
+
+test('startup applies a persisted panel cookie-name override to login cookies', async () => {
+  const capture = await captureIndexTransform({}, { describe: () => [] }, {
+    credentialRecords: {
+      'dsh-auth-gateway/cookie-name': { kind: 'grant', payload: { name: 'panel_auth', generation: 1 } },
+    },
+  })
+  try {
+    const res = await fetch(`http://127.0.0.1:${capture.listenPort}/login/auth`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ password: 'GoodPass1' }),
+    })
+    assert.equal(res.status, 200)
+    const cookie = res.headers.get('set-cookie') ?? ''
+    assert.ok(cookie.startsWith('panel_auth='), `login must issue the panel cookie name, got: ${cookie}`)
+    assert.ok(!cookie.startsWith('dsh_auth='), 'the deployment cookie name must not be issued')
   } finally {
     await capture.cleanup()
   }
@@ -237,6 +260,7 @@ async function captureIndexTransform(extraConfig = {}, settings = { describe: ()
   webStartup,
   logSink,
   registry,
+  credentialRecords = {},
   registryKey = 'connection:authentication',
   use = true,
 } = {}) {
@@ -292,7 +316,7 @@ async function captureIndexTransform(extraConfig = {}, settings = { describe: ()
     // cookieSecure panel override). An empty store exercises the mint path
     // with no secret known.
     credentials: {
-      readRecord: async (key) => { readKeys.push(key); return undefined },
+      readRecord: async (key) => { readKeys.push(key); return credentialRecords[key] },
       modifyRecord: async () => {},
       deleteRecord: async () => {},
     },

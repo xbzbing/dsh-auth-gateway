@@ -12,6 +12,7 @@
 
 import { createGateway, lanAddresses } from './lib/gateway.js'
 import { Config } from './lib/config.js'
+import { isValidCookieName } from './lib/auth.js'
 import { AuditLogWriter } from './lib/audit-log.js'
 import { hasPassword, setPassword, generateInitialPassword } from './lib/store.js'
 import { hasOTP, getOTPStatus } from './lib/otp-store.js'
@@ -30,7 +31,7 @@ export { Config }
  * The gateway needs the real web server running (its port is the upstream).
  * `credentials` is the official record service for the upstream
  * `client-connection/browser-session` signing secret (dsh <= 0.2.2) and the
- * panel's cookieSecure override. `connection` orders the gateway after
+ * panel's cookieName / cookieSecure / sessionPersistence overrides. `connection` orders the gateway after
  * Connection: on dsh >= 0.2.3 Connection exists only once its provider
  * registry (`connection:authentication`; legacy `connection.authentication`)
  * does, so the upstream-auth mode is settled when apply runs (docs/adr/0001).
@@ -42,6 +43,9 @@ const UPSTREAM_RECORD_KEY = 'client-connection/browser-session'
 
 /** Our own credential record holding the panel's cookieSecure override. */
 const COOKIE_SECURE_RECORD = 'dsh-auth-gateway/cookie-secure'
+
+/** Our own credential record holding the panel's session-cookie name override. */
+const COOKIE_NAME_RECORD = 'dsh-auth-gateway/cookie-name'
 
 /** Our own credential record holding the panel's session-persistence decision. */
 const SESSION_PERSISTENCE_RECORD = 'dsh-auth-gateway/session-persistence'
@@ -101,6 +105,53 @@ function cookieSecureOverrideStore(ctx) {
 }
 
 /**
+ * Build the credential-record persistence half of the session-cookie name
+ * override (the settings panel writes it via POST /login-api/cookie-name).
+ * The record keeps both the override (`name`, null = deployment config) and a
+ * monotonic `generation` that survives resets, so an old session table can
+ * never match again after a rename A → B → A. An unreadable or invalid record
+ * falls back to the deployment config (never prevents startup) but yields
+ * `generation: null`, which makes session restore and further name changes
+ * fail closed until the record is repaired.
+ * @param {import('@deepseek-ai/cordis').Context} ctx
+ * @returns {{read: () => Promise<import('./lib/session-store.js').CookieNameOverride|null>, write: (state: import('./lib/session-store.js').CookieNameOverride) => Promise<void>}}
+ */
+function cookieNameOverrideStore(ctx) {
+  const invalid = () => {
+    ctx.logger.warn('[dsh-auth-gateway] 会话 Cookie 名称面板记录无效，回退到部署配置并停止新的名称变更')
+    return { name: null, generation: null }
+  }
+  return {
+    read: async () => {
+      try {
+        const record = await ctx.credentials.readRecord(COOKIE_NAME_RECORD)
+        if (record === undefined || record === null) return null
+        if (record.kind !== 'grant') return invalid()
+        const payload = record.payload
+        if (payload === null || typeof payload !== 'object') return invalid()
+        const { name, generation } = payload
+        if (typeof generation !== 'number' || !Number.isSafeInteger(generation) || generation < 1) return invalid()
+        if (name !== null && !isValidCookieName(name)) return invalid()
+        return { name, generation }
+      } catch (err) {
+        ctx.logger.warn('[dsh-auth-gateway] 读取会话 Cookie 名称面板设置失败，回退到部署配置: %s',
+          err instanceof Error ? err.message : String(err))
+        return { name: null, generation: null }
+      }
+    },
+    write: async ({ name, generation }) => {
+      if (!Number.isSafeInteger(generation) || generation < 1
+        || (name !== null && !isValidCookieName(name))) {
+        throw new Error('dsh-auth-gateway: 拒绝写入无效的会话 Cookie 名称面板记录')
+      }
+      await ctx.credentials.modifyRecord(COOKIE_NAME_RECORD, async () => ({
+        kind: 'grant', payload: { name, generation },
+      }))
+    },
+  }
+}
+
+/**
  * Build the credential-record persistence half of the session-persistence
  * decision (the settings panel writes it via POST /login-api/session-persistence).
  * Same shape as the cookieSecure store: a grant payload in our own scope,
@@ -150,6 +201,10 @@ export async function apply(ctx, config) {
   // already applies it (empty record → the composition value rules).
   const cookieSecureOverrideStoreInstance = cookieSecureOverrideStore(ctx)
   const cookieSecureOverride = await cookieSecureOverrideStoreInstance.read()
+  // Read the session-cookie name override before the gateway is constructed:
+  // it is part of the gateway identity and every route/cookie helper uses it.
+  const cookieNameOverrideStoreInstance = cookieNameOverrideStore(ctx)
+  const cookieNameOverride = await cookieNameOverrideStoreInstance.read()
   // Same for the session-persistence decision, read BEFORE the gateway listens
   // so the very first request already sees the effective value (and, when it
   // is on, the persisted session table is restored before anything is served).
@@ -191,6 +246,8 @@ export async function apply(ctx, config) {
     versionInfo: packageMeta,
     cookieSecureOverride,
     cookieSecureOverrideStore: cookieSecureOverrideStoreInstance,
+    cookieNameOverride,
+    cookieNameOverrideStore: cookieNameOverrideStoreInstance,
     sessionPersistenceOverride,
     sessionPersistenceStore: sessionPersistenceStoreInstance,
     // Automatic checks are opt-IN (default off), so a fresh install makes no
@@ -338,6 +395,8 @@ export async function apply(ctx, config) {
       'otp-disable-failed': '禁用 OTP 失败',
       'session-persistence-change': '会话持久化设置已变更',
       'session-persistence-change-failed': '会话持久化设置变更失败',
+      'cookie-name-change': '会话 Cookie 名称已变更',
+      'cookie-name-change-failed': '会话 Cookie 名称变更失败',
       'session-persist-failed': '会话落盘失败',
       'session-persistence-restore': '会话持久化启动恢复',
       'session-carry-restore': '会话随进程内重新加载移交',

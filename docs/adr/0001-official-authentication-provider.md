@@ -1,10 +1,10 @@
 # ADR-0001：上游认证改用官方 `connection.authentication` 提供者
 
-- 状态：已采纳（0.9.0）
+- 状态：已采纳（0.9.0）；修订（未发版）
 - 日期：2026-11-23
 - 涉及版本：dsh `0.2.3-alpha.1` 起新增认证提供者注册表；`0.2.2` 及更早没有
 
-> 注（2026-12-30）：dsh 0.4.0-alpha.1 起关联服务键名改为 `connection:authentication`，0.4.1-alpha.1 起 `ctx.use()` 取代 `ctx.plugin()`；网关已做新旧双路径兼容，见文末补充。
+> 注（2026-12-30）：dsh 0.4.0-alpha.1 起关联服务键名改为 `connection:authentication`，0.4.1-alpha.1 起 `ctx.use()` 取代 `ctx.plugin()`；网关已做新旧双路径兼容，见文末「修订」。
 
 ## 背景
 
@@ -15,6 +15,8 @@
 同一版本里，Connection 新增了 `connection.authentication` 提供者注册表：webserver 准入时依次询问已注册的提供者，第一个返回 Peer 的提供者胜出。官方的 Token 与 remote-connection 都通过它接入。网关与 dsh 同进程，可以直接注册自己的提供者，不再需要复刻 Token 的格式。
 
 ## 决策
+
+> 以下第 1–4 条记录的是 0.9.0 时的实现——当时只有 `connection.authentication` 一个键与 `ctx.plugin()`；现行的双路径做法以文末「修订（2026-12-30）」小节为准。
 
 1. **0.2.3 起注册官方提供者。** 网关在 `apply` 中用 `ctx.get('connection.authentication')` 探测注册表。存在时：
    - 以子插件（`inject: ['connection', 'connection.authentication']`）注册提供者，并用 `connection.createPeer({ principal: { kind: 'owner' } })` 创建网关自己的共享 Peer。子插件的作用域随网关卸载，提供者与 Peer 一同撤销；
@@ -49,7 +51,7 @@
 - **提供者直接校验网关会话 cookie**：可以省掉请求头，但会把会话表、onboarding/OTP 状态与 basePath 处理暴露给 dsh 的准入流程，认证门从一处变成两处。当前方案让认证门仍是唯一决策点，提供者只确认“这个请求来自网关”。
 - **监听 `webserver/authorize` 自行放行**：它是 webserver 的内部准入事件，Connection 已经占用；提供者注册表才是官方给认证插件的扩展点。
 
-## 补充（2026-12-30）：dsh 0.4 的服务键与 `ctx.use`
+## 修订（2026-12-30）：dsh 0.4 的服务键与 `ctx.use`
 
 - dsh 0.4.0-alpha.1 起 Cordis 关联服务键名由 `connection.authentication` 改为 `connection:authentication`（属性访问仍是 `ctx.connection.authentication`）。dsh 0.4.x 仍静默规范化旧点号，但官方说明该兼容会在后续破坏性发布中移除。网关现在先探测新键，失败时回退旧键；子插件用探测到的键动态 `inject`，注册仍随子插件作用域撤销。
 - dsh 0.4.1-alpha.1 起 `ctx.use()` 取代 `ctx.plugin()`（旧方法是弃用别名）；`ctx.use` 在更早版本不存在。网关在运行时做特性探测，有 `ctx.use` 时优先使用，否则回退 `ctx.plugin`。

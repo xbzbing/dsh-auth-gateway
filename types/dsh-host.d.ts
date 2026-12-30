@@ -73,7 +73,7 @@ declare module '@deepseek-ai/cordis' {
       createPeer(options: { readonly principal: { kind: 'owner' } }): { readonly signal: AbortSignal }
     }
     /**
-     * dsh >= 0.4.0 associated-service spelling for the credential-verifier
+     * dsh >= 0.4.0-alpha.1 associated-service spelling for the credential-verifier
      * registry (Cordis 4.2+; dsh-client-connection/src/authentication.ts).
      * Absent on 0.2.2 and earlier, so only the provider child plugin, which
      * injects it, reads it.
@@ -87,11 +87,7 @@ declare module '@deepseek-ai/cordis' {
      * Pre-0.4 service key, still normalized by dsh 0.4.x as a deprecated
      * alias. The gateway falls back to it on dsh 0.2.3–0.3.x.
      */
-    'connection.authentication': {
-      register(provider: {
-        authenticate(request: { readonly headers: unknown }): { readonly signal: AbortSignal } | undefined
-      }): () => Promise<void>
-    }
+    'connection.authentication': Context['connection:authentication']
     /** dsh's settings service (read for the UI language preference). */
     settings: {
       describe?: () => Array<{ ns?: string, value?: { preference?: unknown } }>

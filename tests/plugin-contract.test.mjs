@@ -41,8 +41,10 @@ test('dsh compatibility is declared through engines.dsh only', () => {
   const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
   assert.equal(manifest.engines?.dsh, '>=0.1.5-rc.2')
   assert.equal(manifest.engines?.node, '>=20', 'the Node engine must stay alongside the DSH range')
-  assert.equal(manifest.peerDependencies, undefined, 'dsh peers must not duplicate the engines.dsh rule')
-  assert.equal(manifest.peerDependenciesMeta, undefined)
+  for (const field of ['peerDependencies', 'peerDependenciesMeta']) {
+    const dshPeers = Object.keys(manifest[field] ?? {}).filter(name => /^@deepseek-ai\/dsh(?:$|-)/.test(name))
+    assert.deepEqual(dshPeers, [], `${field} must not duplicate the engines.dsh rule`)
+  }
 })
 
 test('named exports mirror the default export', () => {

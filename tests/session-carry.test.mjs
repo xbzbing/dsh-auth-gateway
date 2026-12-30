@@ -1,10 +1,9 @@
 /**
  * Same-process re-apply carry-over for the session table.
  *
- * A profile patch rewrite (every settings-panel save performs one) makes dsh
- * re-apply this plugin: the old LoginGateway closes and a new one is built
- * in the SAME process. Signed-in users must not be logged out by it — with
- * persistence OFF (the default) the in-process carry is the only carrier.
+ * When dsh re-applies the plugin, the old LoginGateway closes and a new one
+ * is built in the SAME process. With persistence OFF (the default), a valid
+ * in-process hand-off is the only way to preserve the live sessions.
  *
  * What must hold:
  *   - re-applying the gateway in this process keeps live sessions alive
@@ -13,19 +12,20 @@
  *   - a revoked (logged-out) session is never carried;
  *   - a fresh process (carry map cleared) with persistence off still signs
  *     everyone out — the sealed file remains the only cross-process carrier;
- *   - carry never crosses deployments (different $DSH_HOME);
- *   - with persistence ON the carried table and the boot restore cooperate.
+ *   - a hand-off is bound to the deployment and its current credentials;
+ *   - with persistence ON a valid hand-off replaces the file without loading it.
  */
 
 import { test, before, after, beforeEach, afterEach } from 'node:test'
 import assert from 'node:assert/strict'
 import http from 'node:http'
-import { mkdtempSync, existsSync, rmSync } from 'node:fs'
+import { mkdtempSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { LoginGateway, clearCarriedSessionTables } from '../lib/gateway.js'
 import { SessionStore, Session } from '../lib/auth.js'
-import { setPassword } from '../lib/store.js'
+import { passwordFilePath, setPassword } from '../lib/store.js'
+import { enableOTP, otpFilePath } from '../lib/otp-store.js'
 import { sessionFilePath } from '../lib/session-store.js'
 import { _resetMasterKeyCache } from '../lib/otp-crypto.js'
 
@@ -43,13 +43,13 @@ function startUpstream() {
   })
 }
 
-async function startGateway({ sessionPersistence = false, reuseHome = false } = {}) {
+async function startGateway({ sessionPersistence = false, reuseHome = false, basePath, cookieName, homePath, beforeRestore } = {}) {
   // A re-apply keeps $DSH_HOME — that is also the carry-over identity. Only a
   // fresh deployment (or the teardown) gets a new temp home.
   if (!reuseHome || home === undefined) {
     home = mkdtempSync(join(tmpdir(), 'dsh-auth-gateway-carry-'))
   }
-  process.env.DSH_HOME = home
+  process.env.DSH_HOME = homePath ?? home
   _resetMasterKeyCache()
   gateway = new LoginGateway({
     listenHost: '127.0.0.1',
@@ -57,10 +57,13 @@ async function startGateway({ sessionPersistence = false, reuseHome = false } = 
     upstreamHost: '127.0.0.1',
     upstreamPort,
     sessionPersistence,
+    basePath,
+    cookieName,
   })
   audit = []
   gateway.onAuthEvent = (event) => audit.push(event)
   // Same contract as index.js: restore before the listener starts.
+  beforeRestore?.(gateway)
   gateway.restorePersistedSessions()
   await gateway.start()
   gatewayPort = gateway.address().port
@@ -140,7 +143,7 @@ test('a same-process re-apply keeps sessions with persistence off', async () => 
   await reapplyGateway()
 
   const after = await request('/api/whatever', { method: 'POST', body: {}, cookie })
-  assert.equal(after.status, 200, 'a settings save must not sign anyone out')
+  assert.equal(after.status, 200, 'a valid re-apply preserves the session')
   assert.equal(existsSync(sessionFilePath()), false, 'the carry must not write anything to disk')
   const carried = audit.filter((e) => e.kind === 'session-carry-restore')
   assert.equal(carried.length, 1, 'the carry is audited exactly once')
@@ -175,8 +178,10 @@ test('a fresh process with persistence off still signs everyone out', async () =
   assert.equal(audit.some((e) => e.kind === 'session-carry-restore'), false)
 })
 
-test('carry never crosses deployments (different $DSH_HOME)', async () => {
+test('carry never crosses deployments (different $DSH_HOME)', async (t) => {
   const cookie = await login()
+  const firstHome = home
+  t.after(() => rmSync(firstHome, { recursive: true, force: true }))
   await gateway.close()
   await startGateway() // a fresh home = a different deployment identity
 
@@ -184,18 +189,114 @@ test('carry never crosses deployments (different $DSH_HOME)', async () => {
     'a different home must not adopt another deployment\u2019s sessions')
 })
 
-test('with persistence on, the carried table and the boot restore cooperate', async () => {
-  await stopGateway()
-  await startGateway({ sessionPersistence: true })
+for (const options of [{ basePath: '/other' }, { cookieName: 'other_auth' }]) {
+  test(`changing ${Object.keys(options)[0]} consumes the previous hand-off`, async () => {
+    await login()
+    await reapplyGateway(options)
+    assert.equal(gateway.sessions.sessions.size, 0)
+    await reapplyGateway()
+    assert.equal(gateway.sessions.sessions.size, 0, 'switching back must not recover an older table')
+  })
+}
+
+test('equivalent home path spellings identify the same deployment', async () => {
   const cookie = await login()
-  assert.ok(existsSync(sessionFilePath()), 'ON writes the live table')
+  await reapplyGateway({ homePath: `${home}/.` })
+  assert.ok(gateway.sessions.isValid(cookie.slice('dsh_auth='.length)))
+})
 
+test('a five-second hand-off expires independently of session expiry', async (t) => {
+  const cookie = await login()
+  const token = cookie.slice('dsh_auth='.length)
+  const now = Date.now()
+  const expiresAt = gateway.sessions.sessions.get(token).expiresAt
+  let elapsed = 0
+  t.mock.method(Date, 'now', () => now + elapsed)
+  await gateway.close()
+  elapsed = 5001
+  assert.ok(expiresAt > Date.now(), 'the session itself is not expired')
+  await startGateway({ reuseHome: true })
+  assert.equal(gateway.sessions.isValid(token), false, 'the hand-off is expired')
+})
+
+const credentialChanges = [
+  ['initial password', () => setPassword(PASSWORD, { initial: true }), true],
+  ['missing password', () => rmSync(passwordFilePath()), true],
+  ['changed password record', () => setPassword(PASSWORD)],
+  ['new OTP binding', () => enableOTP({ backupCodeCount: 0 })],
+  ['malformed password record', () => writeFileSync(passwordFilePath(), '{'), true],
+  ['malformed OTP record', () => writeFileSync(otpFilePath(), '{', { mode: 0o600 }), true],
+]
+
+for (const [state, change, repairBeforeRestore] of credentialChanges) {
+  for (const phase of ['capture', 'restore']) {
+    test(`hand-off rejects ${state} at ${phase}`, async () => {
+      await login()
+      assert.equal(gateway.sessions.sessions.size, 1)
+      const originalPassword = readFileSync(passwordFilePath())
+      try {
+        if (phase === 'capture') await change()
+        await gateway.close()
+        if (phase === 'restore') await change()
+        else if (repairBeforeRestore) {
+          writeFileSync(passwordFilePath(), originalPassword, { mode: 0o600 })
+          rmSync(otpFilePath(), { force: true })
+        }
+        await startGateway({ reuseHome: true })
+        assert.equal(gateway.sessions.sessions.size, 0)
+      } finally {
+        rmSync(passwordFilePath(), { force: true })
+        rmSync(otpFilePath(), { force: true })
+      }
+    })
+  }
+}
+
+test('a new session table after password rotation can be carried', async () => {
+  const oldCookie = await login()
+  const newPassword = `${PASSWORD}-new`
+  const changed = await request('/login/change', {
+    method: 'POST', cookie: oldCookie, body: { oldPassword: PASSWORD, newPassword },
+  })
+  assert.equal(changed.status, 200)
+  const signedIn = await request('/login/auth', { method: 'POST', body: { password: newPassword } })
+  assert.equal(signedIn.status, 200)
+  const newToken = cookieValue(signedIn.headers).slice('dsh_auth='.length)
+  await reapplyGateway()
+  assert.ok(gateway.sessions.isValid(newToken))
+  assert.equal(gateway.sessions.sessions.size, 1)
+})
+
+test('an OFF → ON re-apply persists the live table before the next mutation', async () => {
+  const cookie = await login()
+  assert.equal(existsSync(sessionFilePath()), false)
   await reapplyGateway({ sessionPersistence: true })
+  assert.ok(existsSync(sessionFilePath()))
+  assert.ok(audit.some((event) => event.kind === 'session-carry-restore'))
+  assert.ok(!audit.some((event) => event.kind === 'session-persistence-restore'))
 
+  await gateway.close()
+  clearCarriedSessionTables()
+  await startGateway({ sessionPersistence: true, reuseHome: true })
+  assert.ok(audit.some((event) => event.kind === 'session-persistence-restore'))
   assert.equal((await request('/api/whatever', { method: 'POST', body: {}, cookie })).status, 200)
-  assert.ok(existsSync(sessionFilePath()), 'the new instance keeps writing through')
-  assert.ok(audit.some((e) => e.kind === 'session-carry-restore'), 'carried first')
-  assert.ok(audit.some((e) => e.kind === 'session-persistence-restore'), 'file restore still runs')
+})
+
+test('an empty live hand-off discards an outdated disk table without loading it', async (t) => {
+  await setPassword(PASSWORD)
+  const oldTable = new SessionStore({ persistence: gateway.sessionPersistence })
+  oldTable.issue()
+  assert.ok(existsSync(sessionFilePath()))
+  assert.equal(gateway.sessions.sessions.size, 0)
+
+  let diskLoad
+  await reapplyGateway({
+    sessionPersistence: true,
+    beforeRestore: (next) => { diskLoad = t.mock.method(next.sessionPersistence, 'load') },
+  })
+  assert.equal(diskLoad.mock.callCount(), 0)
+  assert.equal(gateway.sessions.sessions.size, 0)
+  assert.equal(existsSync(sessionFilePath()), false, 'the next cold boot must also see an empty table')
 })
 
 test('loadCarried drops expired rows', () => {

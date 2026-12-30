@@ -154,6 +154,8 @@ flowchart LR
 - **@meowtech** — 报告并初步实现了 dsh 新版本（rc8+ 配置平面收归 loopback）下 LAN 浏览器设置不可用问题的修复（[PR #7](https://github.com/xbzbing/dsh-auth-gateway/pull/7)）；该实现（loader 包装 + provide 劫持）随后被证实会破坏共存插件，本仓库已改用最小介入方案重写。
 - **@LuckVd** — 修复 dsh ≥ 0.1.2 上游浏览器认证（BrowserAuth）导致的转发 401（[PR #12](https://github.com/xbzbing/dsh-auth-gateway/pull/12)）：经官方 `credentials` 通道读取密钥并为回环一跳铸造同构 cookie，经评审补齐官方通道读取、轮换即时重铸、部署清单与双语文档后合入。
 - **@pjj1234** — 实现 dsh 账号登录「OAuth 回调路径匿名放行」（[PR #29](https://github.com/xbzbing/dsh-auth-gateway/pull/29)）：新增 `publicPaths` 配置（默认放行 `GET /oauth/callback`），平台跨站回跳的回调不再被认证门挡下，修掉「账号登录停在『等待登录』、之后平台一直返回『授权失败』（`ALREADY_CONSUMED`）」（见 [docs/zh/TROUBLESHOOTING.md](docs/zh/TROUBLESHOOTING.md) 第 9 节）；合入时由本仓库补全 basePath 匹配语义与「不铸上游 bearer」的测试和文档。
+- **@sorchk** — 修复网关重新 apply 时全员掉线（[PR #39](https://github.com/xbzbing/dsh-auth-gateway/pull/39)）：旧实例关闭并排空在途请求后，在进程内把仍有效的会话一次性移交给紧接着启动的新实例；并实现可配置的会话 Cookie 名 `cookieName`（默认仍为 `dsh_auth`），让同主机多端口部署可以隔离登录态、避免互相覆盖。合入前由本仓库补充 Cookie 保留前缀校验、持久化有效快照与边界测试，见 [ADR-0003](docs/adr/0003-inprocess-session-carry.md)。
+- **@longqingzhao** — 报告未认证的非 `/api` 插件端点返回 302 到登录页、轮询客户端跟随重定向形成请求风暴的问题（[issue #40](https://github.com/xbzbing/dsh-auth-gateway/issues/40)），促成 #41 改为返回 401。
 
 ## 验证概览
 

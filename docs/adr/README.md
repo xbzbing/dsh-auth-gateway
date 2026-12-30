@@ -15,9 +15,9 @@
 
 | 编号 | 标题 | 状态 | 日期 |
 | --- | --- | --- | --- |
-| [ADR-0001](0001-official-authentication-provider.md) | 上游认证改用官方 `connection.authentication` 提供者 | 已采纳（0.9.0）；修订（0.11.1） | 2026-11-23 |
+| [ADR-0001](0001-official-authentication-provider.md) | 上游认证改用官方 `connection.authentication` 提供者 | 已采纳（0.9.0）；修订（0.11.0） | 2026-11-23 |
 | [ADR-0002](0002-session-persistence.md) | 会话表可选持久化（默认关闭） | 已采纳（0.10.0） | 2026-12-08 |
-| [ADR-0003](0003-inprocess-session-carry.md) | 网关进程内会话交接 | 已采纳（0.11.1） | 2026-12-29 |
+| [ADR-0003](0003-inprocess-session-carry.md) | 网关进程内会话交接 | 已采纳（0.11.0） | 2026-12-29 |
 
 ## 与其他文档的分工
 

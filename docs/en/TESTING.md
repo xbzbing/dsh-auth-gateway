@@ -22,7 +22,7 @@ Written with node:test, covering:
 | `tests/patch-ports.test.mjs` | Bundle-patch port expression derivation (`--port` following); the remote-connection row is disabled by a field-level override only |
 | `tests/client-contract.test.mjs` | Client bundle contract (loader registration, inject alignment, api inject face, no ctx, externals) |
 | `tests/session-persistence-panel.test.mjs` | Panel session persistence: the switch only opens the confirmation dialog (never applies directly), a wrong password keeps the dialog open, in-flight de-duplication, Escape/Tab takeover, degraded and terminal copy, audit events |
-| `tests/session-carry.test.mjs` | In-process session carry: a re-apply keeps you signed in (even with persistence off), logged-out/expired/reset tickets never ride the handover, different homes never cross tables, a simulated fresh process falls back to file semantics |
+| `tests/session-carry.test.mjs` | Closes one gateway before starting another from the same module instance; checks session handover, rejection of invalid tickets, and interaction with disk persistence. Does not exercise a live dsh reload |
 | `tests/audit-log.test.mjs` | Audit-log file sink (JSONL appends, daily rotation, stale-file adoption after restart, 90-day pruning, archive-name collision suffixes, write-failure isolation, 0600/0700 modes) |
 | `tests/auth.test.mjs` | Session-cookie primitives: `requestIsSecure` (TLS / X-Forwarded-Proto), cookie attributes, token parsing |
 | `tests/session-store.test.mjs` | Session-table persistence: AES-256-GCM sealing (no plaintext token), 0600 atomic write, password/OTP fingerprint binding, discard on load failure, delete-on-off semantics, a failed revocation write invalidates the whole table |

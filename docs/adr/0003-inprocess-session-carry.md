@@ -1,32 +1,28 @@
-# ADR-0003：网关进程内会话交接（re-apply 不掉线）
+# ADR-0003：网关进程内会话交接
 
-- **状态**：已采纳
+- **状态**：已采纳（未发版）
 - **日期**：2026-12-29
 - **相关**：[ADR-0002](0002-session-persistence.md)（会话表可选持久化）
 
 ## 背景
 
-设置面板保存任意配置（哪怕只是 cookieSecure 覆盖）都会重写 profile 的 `cordis.patch.yml`，dsh 的 HMR 监视器随之 recompose profile：网关插件 entry 被 dispose 并以新配置重新 apply。本次修复之前，apply 的 dispose 关闭 `LoginGateway`，会话表随之消失——**未开启持久化时全员当场下线**。用户侧表现为「刚登录，过一会就被登出」，且触发点（面板保存、改配置、重装插件）与后果（掉线）之间毫无可见关联，是投诉集中点（`docs/zh/SECURITY.md` 旧「掉线触发条件」条目曾把这写成既定行为）。
+宿主重新组合 profile 时，如果销毁旧网关并重新 apply，新实例会创建自己的会话表。没有交接或磁盘持久化时，即使进程未重启，用户也得重新登录。面板保存 `cookieSecure` **不是**这种操作：它写凭据记录，即时调整当前实例的策略并重发 Cookie，不改 profile patch，也不需要 recompose。
 
 ## 决策
 
-在 `LoginGateway` 的模块作用域维护一张按部署身份索引的**交接表**（`lib/gateway.js` 的 `carriedSessionTables`）：
+仅在内存中为紧接着启动的网关保留一份短期、一次性的快照。
 
-- `close()` 在 `sessions.freeze()` 之前，把当前**内存**会话表原样放入交接表（key = `DSH_HOME` + `listenHost` + `listenPort` + `basePath`，同一部署身份的下一个实例才能消费）；
-- 新实例 `restorePersistedSessions()` 无条件先消费交接表（早于持久化分支），把未过期行 `loadCarried()` 进自己的 `SessionStore`；
-- 交接受与持久化**同一凭据门**约束：`hasPassword() && !isInitialPassword()` 才允许放入/采纳——刚执行过 reset 或仍在初始密码态时，旧票据不得跨越边界；
-- 持久化语义完全不变：ON 时交接与密封文件恢复**协作**（文件 restore 循环对已采纳 token 直接 continue），OFF 时依然不落盘、依然删遗留文件。
-
-审计新增 `session-carry-restore`（reason=交接条数），与 `session-persistence-restore` 并列可区分来源。
+- **发布**：旧实例关闭时等待在途 HTTP 处理器结束。若未排空，不发布快照。密码记录必须存在且不是初始密码，密码与 OTP 绑定状态也必须可读。
+- **采纳**：只有同一 home 的下一次恢复能消费这份快照；要求监听地址、端口、basePath、Cookie 名及密码/OTP 绑定一致。超时、身份或凭据不符都不采纳，过期票据不恢复。
+- **与持久化的关系**：有效快照是当前会话的依据，哪怕它是空表。开启持久化时，以交接结果更新密封文件，不把旧文件中的票据并回内存；关闭时不写票据，并尝试清理遗留文件。没有有效快照则走原有启动流程：开启时按 [ADR-0002](0002-session-persistence.md) 校验文件后恢复，关闭时不从盘恢复。
 
 ## 否决的替代方案
 
 - **模块级复用 SessionStore 实例**：store 上挂着 persistence 闭包、`onPersistError` 回调与 `freeze()` 幂等标记，跨实例复用意味着旧配置闭包活在新网关里，配置热更新会静默失效；只搬数据不搬对象则无此问题。
-- **把 dsh 的 HMR 触发掐掉（面板不写 patch）**：cookieSecure 运行时覆盖本来就走凭据记录不落 patch；但 `dsh plugin install`、手改 patch、版本升级同样触发 re-apply，掐掉一个触发源治不了病根。
 - **强制全员开启持久化**：把默认安全姿态改成默认票据落盘，违背 ADR-0002 的默认关闭决策，也解决不了 OFF 用户的 re-apply 掉线。
 
 ## 代价与边界
 
-- **跨进程语义不变**：交接表活在模块作用域，真实进程重启（dsh web 重启）后为空——「重启掉线、持久化救回」的既有契约原样保留；测试里用 `clearCarriedSessionTables()` 模拟新进程。
-- 交接 key 含监听参数：部署改了端口/basePath 后旧表不消费（宁可掉线也不跨身份串会话）。
-- 交接只在同模块图的实例间发生（正常 dispose→apply 序列保证）；若 dispose 未跑 close（如加载期异常），该次交接缺失，退化为旧行为（掉线）而非数据错乱。
+- **宿主生命周期是假设，不是保证**：旧实例的 dispose 必须先完成，新实例随后 apply，且两者复用同一份网关模块实例。同进程但重新导入了独立模块实例也不能交接。测试直接构造网关，等待旧实例 `close()` 再启动新实例；它不验证真实 dsh 的重装、升级或热更新时序。
+- **实机验证范围**：在隔离的 dsh `0.4.0-rc.1` web profile 上，修改网关部署配置 `maxGlobalAuthAttemptsPerMinute`（60 → 61），观察到旧实例卸载、新实例加载；未开启会话持久化时，原 Cookie 在重载前后均能访问受保护页面，审计记录了 `session-carry-restore`。这只验证该版本的配置重载，不代表覆写安装包、升级或重启进程也能交接。
+- **进程重启后没有内存交接**。要让会话跨重启，只能显式开启持久化；关闭时需重新登录。

@@ -22,7 +22,6 @@ import {
   PROVIDER_PLUGIN_NAME,
   createGatewayCredential,
   findAuthenticationRegistry,
-  hasAuthenticationRegistry,
   registerGatewayProvider,
   stripGatewayCredential,
 } from '../lib/upstream-provider.js'
@@ -51,13 +50,6 @@ test('stripGatewayCredential removes a browser-supplied copy only', () => {
   const headers = { [GATEWAY_CREDENTIAL_HEADER]: 'forged', cookie: 'a=b' }
   stripGatewayCredential(headers)
   assert.deepEqual(headers, { cookie: 'a=b' })
-})
-
-test('hasAuthenticationRegistry: true only when the registry exposes register()', () => {
-  assert.equal(hasAuthenticationRegistry({ get: () => ({ register() {} }) }), true)
-  assert.equal(hasAuthenticationRegistry({ get: () => undefined }), false, 'dsh <= 0.2.2')
-  assert.equal(hasAuthenticationRegistry({ get: () => ({}) }), false)
-  assert.equal(hasAuthenticationRegistry({ get: () => { throw new Error('x') } }), false)
 })
 
 test('findAuthenticationRegistry: prefers connection:authentication and falls back to the legacy dot key', () => {

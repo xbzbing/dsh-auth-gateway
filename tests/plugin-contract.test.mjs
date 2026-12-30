@@ -10,7 +10,7 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import net from 'node:net'
@@ -32,8 +32,17 @@ test('module satisfies the Cordis plugin contract', () => {
   // a hard inject: dsh <= 0.2.2 never provides it and the gateway would
   // never start there.
   assert.ok(plugin.inject.includes('connection'), 'connection must be injected')
-  assert.ok(!plugin.inject.includes('connection.authentication'), 'the 0.2.3-only registry must stay optional')
+  assert.ok(!plugin.inject.includes('connection:authentication'), 'the 0.2.3-only registry must stay optional')
+  assert.ok(!plugin.inject.includes('connection.authentication'), 'the legacy registry key must stay optional too')
   assert.equal(plugin.Config['~standard'].version, 1, 'Config must be a Standard Schema v1 validator')
+})
+
+test('dsh compatibility is declared through engines.dsh only', () => {
+  const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+  assert.equal(manifest.engines?.dsh, '>=0.1.5-rc.2')
+  assert.equal(manifest.engines?.node, '>=20', 'the Node engine must stay alongside the DSH range')
+  assert.equal(manifest.peerDependencies, undefined, 'dsh peers must not duplicate the engines.dsh rule')
+  assert.equal(manifest.peerDependenciesMeta, undefined)
 })
 
 test('named exports mirror the default export', () => {
@@ -172,7 +181,7 @@ test('dsh >= 0.2.3: a present registry selects provider mode and never reads the
   })
   try {
     assert.equal(capture.children.length, 1, 'the provider is registered from one child plugin')
-    assert.deepEqual(capture.children[0].inject, ['connection', 'connection.authentication'])
+    assert.deepEqual(capture.children[0].inject, ['connection', 'connection:authentication'])
     assert.equal(providers.length, 1)
     assert.ok(!capture.readKeys.includes('client-connection/browser-session'),
       `provider mode must not read the dsh browser-session secret, read: ${capture.readKeys.join(', ')}`)
@@ -180,6 +189,29 @@ test('dsh >= 0.2.3: a present registry selects provider mode and never reads the
     // The registration belongs to the child scope (ConnectionAuthentication
     // resolves `this.ctx` to the calling scope), so unloading the gateway
     // must withdraw it — see ADR-0001.
+    await capture.disposeChildScopes()
+    assert.equal(providers.length, 0, 'disposing the child scope withdraws the provider')
+  } finally {
+    await capture.cleanup()
+  }
+})
+
+test('legacy dsh: dot registry key and ctx.plugin fallback still register the provider', async () => {
+  const providers = []
+  const capture = await captureIndexTransform({}, { describe: () => [] }, {
+    registryKey: 'connection.authentication',
+    use: false,
+    registry: {
+      register: (provider) => {
+        providers.push(provider)
+        return () => { providers.splice(providers.indexOf(provider), 1) }
+      },
+    },
+  })
+  try {
+    assert.equal(capture.children.length, 1)
+    assert.deepEqual(capture.children[0].inject, ['connection', 'connection.authentication'])
+    assert.equal(providers.length, 1)
     await capture.disposeChildScopes()
     assert.equal(providers.length, 0, 'disposing the child scope withdraws the provider')
   } finally {
@@ -199,7 +231,13 @@ test('dsh <= 0.2.2: no registry keeps the cookie-minting fallback', async () => 
   }
 })
 
-async function captureIndexTransform(extraConfig = {}, settings = { describe: () => [] }, { webStartup, logSink, registry } = {}) {
+async function captureIndexTransform(extraConfig = {}, settings = { describe: () => [] }, {
+  webStartup,
+  logSink,
+  registry,
+  registryKey = 'connection:authentication',
+  use = true,
+} = {}) {
   const home = mkdtempSync(join(tmpdir(), 'dsh-auth-gateway-contract-'))
   const previousHome = process.env.DSH_HOME
   process.env.DSH_HOME = home
@@ -214,11 +252,30 @@ async function captureIndexTransform(extraConfig = {}, settings = { describe: ()
   const childScopeDisposers = []
   // Services a real Cordis Context resolves through get(); the plugin reads
   // webStartup that way (the patch row declares inject: [webStartup]), and
-  // probes the dsh >= 0.2.3 `connection.authentication` registry the same way.
+  // probes the dsh >= 0.2.3 provider registry (`connection:authentication`,
+  // or the legacy `connection.authentication` on older hosts) the same way.
   const services = {
     settings,
     ...webStartup === undefined ? {} : { webStartup },
-    ...registry === undefined ? {} : { 'connection.authentication': registry },
+    ...registry === undefined ? {} : { [registryKey]: registry },
+  }
+  const startChild = (def) => {
+    children.push(def)
+    const scopeEffects = []
+    const scope = {
+      connection: { createPeer: (options) => ({ options, signal: new AbortController().signal }) },
+      [registryKey]: {
+        register(provider) {
+          const dispose = registry.register(provider)
+          scopeEffects.push(dispose)
+          return dispose
+        },
+      },
+    }
+    def.apply(scope)
+    childScopeDisposers.push(async () => {
+      for (const dispose of scopeEffects.splice(0).reverse()) await dispose()
+    })
   }
   const ctx = {
     get: (name) => services[name],
@@ -251,33 +308,24 @@ async function captureIndexTransform(extraConfig = {}, settings = { describe: ()
     emit() {},
     // Child plugins (the provider registration): run apply against a scope
     // holding the injected services, as Cordis does once they are available.
-    // `connection.authentication.register` ties the registration to that
-    // scope (ConnectionAuthentication resolves `this.ctx` to the calling
-    // scope through the service tracker), so `disposeChildScopes()` models
-    // the gateway unloading instead of only collecting the definition.
-    plugin(def) {
-      children.push(def)
-      const scopeEffects = []
-      const scope = {
-        connection: { createPeer: (options) => ({ options, signal: new AbortController().signal }) },
-        'connection.authentication': {
-          register(provider) {
-            const dispose = registry.register(provider)
-            scopeEffects.push(dispose)
-            return dispose
-          },
-        },
-      }
-      def.apply(scope)
-      childScopeDisposers.push(async () => {
-        for (const dispose of scopeEffects.splice(0).reverse()) await dispose()
-      })
-    },
+    // `connection:authentication.register` (or the legacy dot key) ties the
+    // registration to that scope (ConnectionAuthentication resolves `this.ctx`
+    // to the calling scope through the service tracker), so
+    // `disposeChildScopes()` models the gateway unloading instead of only
+    // collecting the definition.
+    plugin(def) { startChild(def) },
+    ...use ? { use(def) { startChild(def) } } : {},
     effect(factory) {
       const dispose = factory()
       disposers.push(dispose)
       return dispose
     },
+  }
+  if (!use) {
+    // Old Cordis throws on reading an undeclared context property.
+    Object.defineProperty(ctx, 'use', {
+      get() { throw new Error('cannot get property "use" without inject') },
+    })
   }
 
   const listenPort = await availablePort()

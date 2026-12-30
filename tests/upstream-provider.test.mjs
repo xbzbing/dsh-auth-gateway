@@ -16,9 +16,12 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
+  AUTHENTICATION_REGISTRY_KEY,
   GATEWAY_CREDENTIAL_HEADER,
+  LEGACY_AUTHENTICATION_REGISTRY_KEY,
   PROVIDER_PLUGIN_NAME,
   createGatewayCredential,
+  findAuthenticationRegistry,
   hasAuthenticationRegistry,
   registerGatewayProvider,
   stripGatewayCredential,
@@ -57,9 +60,44 @@ test('hasAuthenticationRegistry: true only when the registry exposes register()'
   assert.equal(hasAuthenticationRegistry({ get: () => { throw new Error('x') } }), false)
 })
 
-/** Fake gateway ctx: `plugin()` runs the child apply against a scope holding both services. */
-function fakeCtx({ throwOnRegister = false, deferApply = false } = {}) {
-  const state = { providers: [], peers: [], plugin: undefined, run: undefined, disposeScope: undefined }
+test('findAuthenticationRegistry: prefers connection:authentication and falls back to the legacy dot key', () => {
+  const colon = { register() {} }
+  const legacy = { register() {} }
+  const ctxOf = (services) => ({
+    get(key) {
+      if (!(key in services)) throw new Error(`missing ${key}`)
+      return services[key]
+    },
+  })
+  assert.deepEqual(
+    findAuthenticationRegistry(ctxOf({ [AUTHENTICATION_REGISTRY_KEY]: colon, [LEGACY_AUTHENTICATION_REGISTRY_KEY]: legacy })),
+    { key: AUTHENTICATION_REGISTRY_KEY, registry: colon },
+  )
+  assert.deepEqual(
+    findAuthenticationRegistry(ctxOf({ [LEGACY_AUTHENTICATION_REGISTRY_KEY]: legacy })),
+    { key: LEGACY_AUTHENTICATION_REGISTRY_KEY, registry: legacy },
+  )
+  assert.equal(
+    findAuthenticationRegistry(ctxOf({ [AUTHENTICATION_REGISTRY_KEY]: {}, [LEGACY_AUTHENTICATION_REGISTRY_KEY]: legacy }))?.key,
+    LEGACY_AUTHENTICATION_REGISTRY_KEY,
+    'a non-registry service at the new key must not shadow the legacy registry',
+  )
+  assert.equal(findAuthenticationRegistry(ctxOf({})), undefined)
+  const throwing = { get(key) { if (key === AUTHENTICATION_REGISTRY_KEY) throw new Error('inactive'); return legacy } }
+  assert.equal(findAuthenticationRegistry(throwing)?.key, LEGACY_AUTHENTICATION_REGISTRY_KEY)
+})
+
+/** Fake gateway ctx: `use()`/`plugin()` runs the child apply against a scope holding both services. */
+function fakeCtx({
+  throwOnRegister = false,
+  deferApply = false,
+  use = true,
+  registryKey = AUTHENTICATION_REGISTRY_KEY,
+} = {}) {
+  const state = {
+    providers: [], peers: [], plugin: undefined, run: undefined, disposeScope: undefined,
+    useCalls: 0, pluginCalls: 0,
+  }
   // Scope-owned effects: ConnectionAuthentication.register resolves
   // `this.ctx` to the CALLING scope (Cordis service tracker), so a real
   // registration is withdrawn when that scope unloads. Mirror it here so
@@ -74,7 +112,7 @@ function fakeCtx({ throwOnRegister = false, deferApply = false } = {}) {
         return peer
       },
     },
-    'connection.authentication': {
+    [registryKey]: {
       register(provider) {
         if (throwOnRegister) throw new Error('registry disposed')
         state.providers.push(provider)
@@ -90,12 +128,27 @@ function fakeCtx({ throwOnRegister = false, deferApply = false } = {}) {
   state.disposeScope = async () => {
     for (const dispose of scopeEffects.splice(0).reverse()) await dispose()
   }
+  const start = (def) => {
+    state.plugin = def
+    state.run = () => { try { def.apply(scope) } catch { /* surfaced through the promise */ } }
+    if (!deferApply) state.run()
+  }
   const ctx = {
     plugin(def) {
-      state.plugin = def
-      state.run = () => { try { def.apply(scope) } catch { /* surfaced through the promise */ } }
-      if (!deferApply) state.run()
+      state.pluginCalls += 1
+      start(def)
     },
+  }
+  if (use) {
+    ctx.use = (def) => {
+      state.useCalls += 1
+      start(def)
+    }
+  } else {
+    // Old Cordis throws on reading an undeclared context property.
+    Object.defineProperty(ctx, 'use', {
+      get() { throw new Error('cannot get property "use" without inject') },
+    })
   }
   return { ctx, state }
 }
@@ -105,7 +158,9 @@ test('registerGatewayProvider: a child plugin injecting both services owns the p
   const credential = createGatewayCredential()
   assert.equal(await registerGatewayProvider(ctx, credential), true)
   assert.equal(state.plugin.name, PROVIDER_PLUGIN_NAME)
-  assert.deepEqual(state.plugin.inject, ['connection', 'connection.authentication'])
+  assert.deepEqual(state.plugin.inject, ['connection', 'connection:authentication'])
+  assert.equal(state.useCalls, 1, 'ctx.use is preferred when present')
+  assert.equal(state.pluginCalls, 0, 'ctx.plugin is only the fallback')
   assert.equal(state.peers.length, 1)
   assert.deepEqual(state.peers[0].options, { principal: { kind: 'owner' } })
   const [provider] = state.providers
@@ -114,6 +169,19 @@ test('registerGatewayProvider: a child plugin injecting both services owns the p
   assert.equal(provider.authenticate({ headers }), state.peers[0])
   assert.equal(provider.authenticate({ headers: {} }), undefined, 'other requests fall through to the next provider')
   assert.equal(provider.authenticate({}), undefined)
+})
+
+test('registerGatewayProvider: legacy hosts use the dot registry key and ctx.plugin', async () => {
+  const { ctx, state } = fakeCtx({ use: false, registryKey: LEGACY_AUTHENTICATION_REGISTRY_KEY })
+  const credential = createGatewayCredential()
+  assert.equal(await registerGatewayProvider(ctx, credential, { registryKey: LEGACY_AUTHENTICATION_REGISTRY_KEY }), true)
+  assert.equal(state.useCalls, 0)
+  assert.equal(state.pluginCalls, 1)
+  assert.deepEqual(state.plugin.inject, ['connection', 'connection.authentication'])
+  assert.equal(state.providers.length, 1)
+  const headers = {}
+  credential.attach(headers)
+  assert.equal(state.providers[0].authenticate({ headers }), state.peers[0])
 })
 
 test('registerGatewayProvider: resolves false on timeout and rejects when registration throws', async () => {

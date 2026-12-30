@@ -11,8 +11,8 @@
  *
  * Only the members this plugin calls are declared. Each signature is copied
  * from the host's own declarations (verified against dsh 0.2.2-rc.2, whose
- * shapes are unchanged through 0.3.0-rc.1; the Connection members against
- * 0.2.3-alpha.2, likewise unchanged):
+ * shapes are unchanged through 0.4.1-alpha.1; the Connection members against
+ * 0.2.3-alpha.2, likewise unchanged through 0.4.1-alpha.1):
  *   - webServer.tapIndex   dsh-host-webserver/lib/types/index.d.ts:198
  *                          `tapIndex(transform: (html: string) => string): () => void`
  *   - credentials.*        dsh-credentials/lib/types/index.d.ts:159/186/191
@@ -66,16 +66,26 @@ declare module '@deepseek-ai/cordis' {
     /**
      * dsh's Host Connection service. Injected on every supported version (it
      * orders the gateway after Connection); only `createPeer` is called, and
-     * only in provider mode (dsh >= 0.2.3, verified against 0.2.3-alpha.2
-     * dsh-client-connection/src/rpc.ts:232).
+     * only in provider mode (dsh >= 0.2.3, verified against 0.2.3-alpha.2 and
+     * 0.4.1-alpha.1).
      */
     connection: {
       createPeer(options: { readonly principal: { kind: 'owner' } }): { readonly signal: AbortSignal }
     }
     /**
-     * dsh >= 0.2.3-alpha.1 credential-verifier registry
-     * (dsh-client-connection/src/authentication.ts). Absent on 0.2.2 and
-     * earlier, so only the provider child plugin, which injects it, reads it.
+     * dsh >= 0.4.0 associated-service spelling for the credential-verifier
+     * registry (Cordis 4.2+; dsh-client-connection/src/authentication.ts).
+     * Absent on 0.2.2 and earlier, so only the provider child plugin, which
+     * injects it, reads it.
+     */
+    'connection:authentication': {
+      register(provider: {
+        authenticate(request: { readonly headers: unknown }): { readonly signal: AbortSignal } | undefined
+      }): () => Promise<void>
+    }
+    /**
+     * Pre-0.4 service key, still normalized by dsh 0.4.x as a deprecated
+     * alias. The gateway falls back to it on dsh 0.2.3–0.3.x.
      */
     'connection.authentication': {
       register(provider: {

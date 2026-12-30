@@ -176,6 +176,22 @@ test('registerGatewayProvider: legacy hosts use the dot registry key and ctx.plu
   assert.equal(state.providers[0].authenticate({ headers }), state.peers[0])
 })
 
+test('registerGatewayProvider: dsh 0.4.0-alpha.1 pairs the colon key with ctx.plugin', async () => {
+  // The two probes are independent dimensions: Cordis 4.2 already renamed the
+  // service key, but ctx.use only arrives with 4.3 (dsh 0.4.1-alpha.1). This
+  // cell keeps a future change to either side from silently dropping it.
+  const { ctx, state } = fakeCtx({ use: false, registryKey: AUTHENTICATION_REGISTRY_KEY })
+  const credential = createGatewayCredential()
+  assert.equal(await registerGatewayProvider(ctx, credential, { registryKey: AUTHENTICATION_REGISTRY_KEY }), true)
+  assert.equal(state.useCalls, 0)
+  assert.equal(state.pluginCalls, 1)
+  assert.deepEqual(state.plugin.inject, ['connection', 'connection:authentication'])
+  assert.equal(state.providers.length, 1)
+  const headers = {}
+  credential.attach(headers)
+  assert.equal(state.providers[0].authenticate({ headers }), state.peers[0])
+})
+
 test('registerGatewayProvider: resolves false on timeout and rejects when registration throws', async () => {
   const deferred = fakeCtx({ deferApply: true })
   assert.equal(await registerGatewayProvider(deferred.ctx, createGatewayCredential(), { timeoutMs: 20 }), false)

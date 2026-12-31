@@ -121,6 +121,8 @@ flowchart LR
 | `cookieSecure` | `auto` | 会话 Cookie 是否携带 `Secure` 属性。`auto`：请求经 TLS（反向代理透传 `X-Forwarded-Proto: https`）时自动附加；`true`：强制附加；`false`：显式关闭。纯 HTTP 下强制开启会使浏览器拒绝 Cookie。**面板可直接修改**：覆盖值持久化于凭据记录，优先于部署配置，直至恢复 |
 | `publicPaths` | `['/oauth/callback']` | **匿名可达的上游握手路径**（精确匹配、仅 GET）。默认值就是 dsh 账号登录的回调：平台以跨站顶层导航回跳过来，浏览器不会带上网关会话 Cookie，落在门后该功能就永久不可用。只接受精确绝对路径（不接受通配符、查询串），字符集同 `basePath`（`A-Za-z0-9._~/-`）；数组或逗号分隔字符串均可，重复项自动去重；保留路径（`/` 与其别名 `/index.html`、`/api*`、`/connect`、网关自有页面与已公开静态资产）会在加载期被拒绝。设为 `[]` 关闭放行。条目按 **basePath 剥离后**的路径匹配（与上游注册路径同坐标系），子路径部署**不要**带 basePath 前缀。取舍与边界见 [SECURITY.md](docs/zh/SECURITY.md#匿名可达的上游握手路径)；该项只影响**回调那一段**——非回环 origin（域名 / 反代）下账号登录在**发起**阶段即被上游拒绝（`account: protocol`），与本项取值无关，见 [TROUBLESHOOTING §10](docs/zh/TROUBLESHOOTING.md) |
 | `apiPrefixes` | `[]` | 额外的 **API 路径前缀**（`/api` 本身始终生效），用于客户端无法仅凭请求头区分的插件端点（如 `/wallpaper-engine/*`、`/dsh-automation/*`）。命中后未认证请求返回 401 JSON 而不 302 到登录页；**只改变响应形态，不改变认证边界**（不放行匿名访问）。按 basePath 剥离后的路径做整段前缀匹配（`/wallpaper-engine` 覆盖 `/wallpaper-engine/x`，不覆盖 `/wallpaper-engineX`）。数组或逗号分隔字符串，字符集同 `basePath`，拒绝通配符、查询串与根路径 `/`，重复项与尾斜杠自动归一化。判定规则见 [SECURITY.md](docs/zh/SECURITY.md#未认证拒绝的响应形态) |
+| `trustedProxies` | `[]` | **受信代理规则**——决定审计日志与按地址锁定 / OTP 限流使用的「来源 IP」：只有当请求的**直连对端**命中规则（即转发头不可伪造）时，网关才采信**指定的那一个转发头**（见下一行 `trustedProxyHeader`）。默认 `[]`：从不采信转发头（防伪造，直连场景与旧版行为完全一致）。规则支持 **IPv4/IPv6 地址、CIDR 网段**（如 `172.20.0.0/16`，容器 IP 漂移不失效）与 **`loopback`** 简写，逗号或换行分隔、至多 64 条、按规范化去重。**部署配置与设置面板均可修改**：面板覆盖持久化于凭据记录（需当前密码，全程审计），改完即生效、重启不丢，卡片提供「当前连接对端地址」一键加入；保存与部署配置相同的列表即等于清除覆盖。链中未列出的中间跳会终止回溯（每一跳都要列出），出现无法解析的条目则回退到 socket 对端。见 [SECURITY.md](docs/zh/SECURITY.md)「防爆破分层」与 `lib/client-ip.js` |
+| `trustedProxyHeader` | `x-forwarded-for` | **采信哪一个转发头**（每个部署只信一个）：`x-forwarded-for`（默认，取链上右起第一个非受信地址，对应 `$proxy_add_x_forwarded_for` 追加式配置）或 `x-real-ip`（代理只写该头时使用，**此时完全不读** `x-forwarded-for`）。只写其中一个头的代理会把另一个头原样透传给客户端——两个都信等于让客户端自己挑来源、可逐请求轮换绕过按地址锁定，故二选一。**代理必须覆盖或追加被指定的那个头**（`proxy_set_header X-Real-IP $remote_addr` / `$proxy_add_x_forwarded_for`）。该值为部署级配置（设置面板卡片只读展示）。 |
 | `minPasswordLength` | `8` | 密码最小长度（4–128） |
 | `requireMixedCase` / `requireSpecial` | `true` / `true` | 密码复杂度：大小写混合或特殊字符二选一满足 |
 | `maxLoginFailures` / `lockMinutes` | `5` / `5` | 密码失败锁定阈值与时长 |
@@ -133,7 +135,7 @@ flowchart LR
 
 ## 安全模型
 
-认证状态变更（启用/禁用 OTP、修改密码）均要求完整验证：2FA 激活时禁用 OTP 需当前密码 + 验证码或备份代码；未完成 2FA 的会话不能访问敏感端点。OTP 验证防重放（记录已接受时间步）、防伪造（`x-forwarded-for` 不计入来源）。**OTP 密钥在落盘前以 AES-256-GCM 密封**，读取需主密钥——默认自动生成 `auth-gateway/otp-master.key`（0600），也可经环境变量 `DSH_AUTH_GATEWAY_MASTER_KEY`（hex/base64，32 字节）注入以隔离磁盘泄露。登录审计只记录事件种类、来源 IP 与失败原因，不落任何凭据。完整威胁模型、已知限制与恢复路径见 [docs/zh/SECURITY.md](docs/zh/SECURITY.md)。
+认证状态变更（启用/禁用 OTP、修改密码）均要求完整验证：2FA 激活时禁用 OTP 需当前密码 + 验证码或备份代码；未完成 2FA 的会话不能访问敏感端点。OTP 验证防重放（记录已接受时间步）、防伪造（转发头只在直连对端命中 `trustedProxies` 规则——即不可伪造——时才计入来源；默认不计入，可在设置面板配置）。**OTP 密钥在落盘前以 AES-256-GCM 密封**，读取需主密钥——默认自动生成 `auth-gateway/otp-master.key`（0600），也可经环境变量 `DSH_AUTH_GATEWAY_MASTER_KEY`（hex/base64，32 字节）注入以隔离磁盘泄露。登录审计只记录事件种类、来源 IP 与失败原因，不落任何凭据。完整威胁模型、已知限制与恢复路径见 [docs/zh/SECURITY.md](docs/zh/SECURITY.md)。
 
 ## 文档
 

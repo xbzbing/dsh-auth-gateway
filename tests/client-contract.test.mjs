@@ -379,6 +379,38 @@ test('panel api factory exposes the cookie-secure write methods', () => {
   assert.ok(code.includes('resetCookieSecure'), 'built bundle must include resetCookieSecure')
 })
 
+test('panel api factory and card wire the trusted-proxy editor', () => {
+  // Same regression class as the cookie-secure test above: a write method
+  // missing from the factory fails every click as a silent "network error"
+  // that build:check cannot catch (the bundle reproduces the same gap).
+  // Pin both the source factory and the built bundle.
+  assert.ok(source.includes('setTrustedProxies: async'), 'api must expose setTrustedProxies')
+  assert.ok(source.includes('resetTrustedProxies: async'), 'api must expose resetTrustedProxies')
+  assert.ok(code.includes('setTrustedProxies') && code.includes('resetTrustedProxies'),
+    'built bundle must include both trusted-proxy writes')
+  // The card reads the effective rules, their source, and the socket peer of
+  // the settings request — the one address the admin cannot look up anywhere
+  // else (it is the proxy in front of the gateway).
+  assert.ok(source.includes('cfg.trustedProxies') && source.includes('cfg.trustedProxiesSource')
+    && source.includes('cfg.trustedProxiesPeer') && source.includes('cfg.trustedProxyHeader'),
+  'the panel reads the rules, their source, the socket peer and the designated header')
+  // The README documents comma-OR-newline separation, so a pasted `a, b`
+  // line must not arrive at the server as one invalid rule.
+  assert.ok(source.includes('split(/[\\n,]/)'),
+    'the rule editor splits on newlines AND commas')
+  // Password-checked write: refuse a second submit while one is in flight
+  // (scrypt + record write), like every other security write in this panel.
+  assert.ok(source.includes('if (proxySaving || proxyPassword.length === 0) return'),
+    'the container must refuse a second trusted-proxy submit while one is in flight')
+  // The card stays display-only: state, requests and validation live in the
+  // container (index.jsx), which is what the contract test can pin.
+  const card = readFileSync(new URL('../client/src/proxy-trust-card.jsx', import.meta.url), 'utf8')
+  assert.ok(!card.includes('useState'), 'the card owns no state')
+  assert.ok(!card.includes('fetch('), 'the card owns no request')
+  assert.ok(card.includes('disabled={saving || password.length === 0 || !dirty}'),
+    'save stays disabled without a password or without an edit')
+})
+
 test('client bundle keeps react and slots as external requires (not inlined)', () => {
   for (const spec of ['react', 'react/jsx-runtime', '@deepseek-ai/dsh-client-ui-slots']) {
     assert.ok(code.includes(`require("${spec}")`), `bundle must require ${spec}`)

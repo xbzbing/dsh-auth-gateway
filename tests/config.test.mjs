@@ -27,6 +27,8 @@ test('undefined/null config gets defaults', () => {
       cookieSecure: 'auto',
       publicPaths: ['/oauth/callback'],
       apiPrefixes: [],
+      trustedProxies: [],
+      trustedProxyHeader: 'x-forwarded-for',
     },
   })
   assert.deepEqual(validate(null), validate(undefined))
@@ -46,6 +48,8 @@ test('partial config keeps defaults for omitted fields', () => {
       cookieSecure: 'auto',
       publicPaths: ['/oauth/callback'],
       apiPrefixes: [],
+      trustedProxies: [],
+      trustedProxyHeader: 'x-forwarded-for',
     },
   })
 })
@@ -260,6 +264,90 @@ test('apiPrefixes: all entry points reject malformed values rather than dropping
     assert.match(issue.message, /apiPrefixes/, label)
     assert.throws(() => createGateway(config), { message: issue.message }, label)
     assert.throws(() => new LoginGateway(config), { message: issue.message }, label)
+  }
+})
+
+test('trustedProxies: schema, factory and constructor normalize the same inputs', async () => {
+  const { createGateway, LoginGateway } = await import('../lib/gateway.js')
+  for (const [trustedProxies, expected] of [
+    [undefined, []], [[], []],
+    [['127.0.0.1', '::1'], ['127.0.0.1', '::1']],
+    ['127.0.0.1, ::1', ['127.0.0.1', '::1']],
+    // CIDR (Docker/LAN ranges) and the loopback shorthand are first-class rules.
+    [['172.20.0.0/16', 'loopback'], ['172.20.0.0/16', 'loopback']],
+    ['172.20.5.7/16\nloopback', ['172.20.0.0/16', 'loopback']],
+    // Canonical dedupe: the mapped spelling is the same address.
+    [['127.0.0.1', '::ffff:127.0.0.1'], ['127.0.0.1']],
+  ]) {
+    const config = { trustedProxies }
+    assert.deepEqual(validate(config).value?.trustedProxies, expected, JSON.stringify(trustedProxies))
+    assert.deepEqual(createGateway(config).trustedProxies, expected, JSON.stringify(trustedProxies))
+    assert.deepEqual(new LoginGateway(config).trustedProxies, expected, JSON.stringify(trustedProxies))
+  }
+})
+
+test('trustedProxies: only IP literals are accepted (a typo must fail loud)', async () => {
+  const { createGateway, LoginGateway } = await import('../lib/gateway.js')
+  for (const trustedProxies of [
+    'localhost', ['localhost'], ['10.0.0.0/33'], ['1.2.3'], ['999.1.1.1'],
+    ['127.0.0.1', 'evil'], [''], [[]], 42, false, {},
+  ]) {
+    const config = { trustedProxies }
+    const label = JSON.stringify(trustedProxies)
+    const issue = validate(config).issues?.[0]
+    assert.deepEqual(issue?.path, ['trustedProxies'], label)
+    assert.match(issue.message, /trustedProxies/, label)
+    assert.throws(() => createGateway(config), { message: issue.message }, label)
+    assert.throws(() => new LoginGateway(config), { message: issue.message }, label)
+  }
+})
+
+test('trustedProxyHeader: only the two designated headers, applied at every entry point', async () => {
+  const { createGateway, LoginGateway } = await import('../lib/gateway.js')
+  for (const [trustedProxyHeader, expected] of [
+    [undefined, 'x-forwarded-for'], [null, 'x-forwarded-for'],
+    ['x-forwarded-for', 'x-forwarded-for'], ['x-real-ip', 'x-real-ip'],
+    ['X-Real-IP', 'x-real-ip'],
+  ]) {
+    const config = { trustedProxyHeader }
+    assert.deepEqual(validate(config).value?.trustedProxyHeader, expected, JSON.stringify(trustedProxyHeader))
+    assert.equal(createGateway(config).trustedProxyHeader, expected)
+    assert.equal(new LoginGateway(config).trustedProxyHeader, expected)
+  }
+  for (const bad of ['forwarded', 'x-real-ip, x-forwarded-for', '', 42, true, ['x-real-ip']]) {
+    const config = { trustedProxyHeader: bad }
+    const issue = validate(config).issues?.[0]
+    assert.deepEqual(issue?.path, ['trustedProxyHeader'], JSON.stringify(bad))
+    assert.match(issue.message, /trustedProxyHeader/)
+    assert.throws(() => createGateway(config), { message: issue.message }, JSON.stringify(bad))
+  }
+})
+
+test('trustedProxies: schema and gateway agree on every rule (no validate-then-throw)', async () => {
+  // Regression (review Required 2): a rule the schema accepted but the
+  // constructor rejected used to make Config.validate pass while the plugin
+  // failed to start. Whatever the schema normalizes MUST be re-normalizable
+  // by the gateway, and whatever it rejects must be rejected the same way.
+  const { createGateway, LoginGateway } = await import('../lib/gateway.js')
+  for (const raw of [
+    ['0:0:0:0:0:ffff:7f00:1'],
+    ['0:0:0:0:0:ffff:7f00:1/32'],
+    ['172.20.5.7/16'],
+    ['loopback'],
+  ]) {
+    const config = { trustedProxies: raw }
+    const normalized = validate(config).value?.trustedProxies
+    assert.ok(Array.isArray(normalized), JSON.stringify(raw))
+    assert.deepEqual(createGateway(config).trustedProxies, normalized, JSON.stringify(raw))
+    assert.deepEqual(new LoginGateway(config).trustedProxies, normalized, JSON.stringify(raw))
+  }
+  // Rejected at the schema level, with the SAME message direct callers get.
+  for (const raw of [['0:0:0:0:0:ffff:7f00:0/104'], ['localhost']]) {
+    const config = { trustedProxies: raw }
+    const issue = validate(config).issues?.[0]
+    assert.ok(issue, JSON.stringify(raw))
+    assert.throws(() => createGateway(config), { message: issue.message }, JSON.stringify(raw))
+    assert.throws(() => new LoginGateway(config), { message: issue.message }, JSON.stringify(raw))
   }
 })
 

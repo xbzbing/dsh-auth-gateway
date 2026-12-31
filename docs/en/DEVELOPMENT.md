@@ -17,6 +17,7 @@ host (zero build, node:crypto / node:http)
 ├── lib/auth.js       # Session table & cookies: 256-bit tokens, onboarding/OTP state flags, revocation on password change; optionally takes a persistence half (best-effort writes, strict/fail-closed revocations)
 ├── lib/session-store.js # Optional session-table persistence (OFF by default): sessions.json, AES-256-GCM sealed, 0600 atomic write, password/OTP/effective-cookie-name fingerprints plus a monotonic generation (a mismatch discards the whole table; a legacy file without the cookie field is accepted only under the deployment name with generation 0), load failures degrade to an empty table
 ├── lib/rate-limit.js # Three-layer brute-force state machine (global window / per-address lockout / OTP window)
+├── lib/client-ip.js # Source-address resolution: the `trustedProxies` rules (IP / CIDR / `loopback`, settable in the config and in the settings panel) + the rightmost-untrusted `x-forwarded-for` hop with an `x-real-ip` fallback (one spelling for the audit ip / lockout key / OTP window key; the forwarding header is never read by default)
 ├── lib/paths.js      # $DSH_HOME path resolution (credential dir, audit-log dir)
 ├── lib/audit-log.js  # Audit-log file sink (JSONL, $DSH_HOME/auth-gateway/log/audit.log, daily rotation, 90-day retention)
 ├── lib/page-shell.js # Shared page scaffolding (base CSS, HTML skeleton, script head: ERRORS + post)

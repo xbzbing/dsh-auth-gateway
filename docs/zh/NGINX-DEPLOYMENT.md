@@ -132,7 +132,8 @@ server {
 - **`Upgrade` / `Connection` 必须在「兜底 location」上转发，不要按路径挑**。DSH 的 WebSocket 端点是 `/api/remote.mux`（API Gateway 独占的 Remote 流多路复用通道）；路径名随 dsh 版本变动过（旧版曾叫 `/api/events.mux`、`/sidebar/ws/*`，这些在当前 dsh 里**已不存在**）。如果只为某些路径设置 Upgrade 头、其余落到没有该头的 `location /`，那个 WebSocket 会握手失败——nginx 会把 `Upgrade` 当逐跳头丢掉，握手被降级成普通 GET，浏览器只报 `WebSocket connection to 'wss://.../api/remote.mux' failed`，网关日志才有明确提示；
 - **map 的普通请求分支必须取 `keep-alive`，不要用 `close`**：网关转发响应时会剥离上游逐跳头（`connection`/`keep-alive` 等），连接语义只由客户端自己的 `Connection` 头决定。若反代给普通请求注入 `close`，与上游响应的 keep-alive 语义互相矛盾，高并发（页面首屏几十个并行请求）下会产生间歇性空 `400 Bad Request`（详见 [TROUBLESHOOTING.md 第 8 节](TROUBLESHOOTING.md)）；
 - `proxy_read_timeout` / `proxy_send_timeout` 设长——SSE 事件流（`/plugins/events`）是长连接，默认 60s 会被掐断；
-- 网关默认没有 HTTPS（`Secure` Cookie 未启用），由 nginx 终结 TLS 即可。
+- 网关默认没有 HTTPS（`Secure` Cookie 未启用），由 nginx 终结 TLS 即可；
+- **审计日志要记真实外网 IP 就配 `trustedProxies`**：网关默认记 socket 对端（本例即 nginx 容器的地址），转发头不参与来源判定。规则可写在 profile patch 的 `dsh-auth-gateway.config`（`config:` 是整对象替换，追加字段时别漏掉原有字段），也可直接在设置面板「来源 IP 与反向代理」卡片里改——面板覆盖持久化于凭据记录、改完即生效，卡片还会显示「当前连接对端地址」供一键加入。条目支持 IP / CIDR（如 `172.20.0.0/16`，容器 IP 变了也不失效）/ `loopback`，多级反代要列出中间每一跳。配置后 `audit.log` 记录访客真实外网 IP，锁定与 OTP 限流也按真实客户端分桶；不配置则保持旧行为（防伪造）；
 
 ---
 

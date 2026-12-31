@@ -17,6 +17,7 @@ host（零构建，node:crypto / node:http）
 ├── lib/auth.js       # 会话表与 Cookie：256-bit token、onboarding/OTP 状态标记、改密吊销；可选注入持久化半（写盘 best-effort、吊销 strict/fail-closed）
 ├── lib/session-store.js # 会话表可选落盘（默认关闭）：sessions.json，AES-256-GCM 密封、0600 原子写、密码/OTP/有效 Cookie 名称指纹及单调代际绑定（不匹配即整表丢弃，旧文件无 Cookie 字段时仅在部署名且代际 0 下兼容恢复）、加载失败降级空表
 ├── lib/rate-limit.js # 三层防爆破状态机（全局窗口 / 按地址锁定 / OTP 窗口）
+├── lib/client-ip.js # 来源地址解析：`trustedProxies` 规则（IP / CIDR / `loopback`，部署配置与面板双写入口）+ `x-forwarded-for` 右起首个非受信跳、`x-real-ip` 兜底（审计 ip / 锁定键 / OTP 窗口键共用同一拼写；默认不读转发头）
 ├── lib/paths.js      # $DSH_HOME 路径解析（凭据目录、审计日志目录）
 ├── lib/audit-log.js  # 审计日志文件 sink（JSONL，$DSH_HOME/auth-gateway/log/audit.log，按天轮转、保留 90 天）
 ├── lib/page-shell.js # 页面脚手架共享件（基础 CSS、HTML 骨架、script 头：ERRORS + post）

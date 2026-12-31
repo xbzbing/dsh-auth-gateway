@@ -10,11 +10,14 @@ index.js        插件入口：gateway 生命周期、tapIndex 注入（randomUU
 lib/
   gateway.js    认证门禁：路由、认证状态机（会话/onboarding/OTP 三态）、三层防爆破、basePath 剥离
   gateway-otp.js OTP 路由 handler（自 gateway.js 拆分，经 priv 桥接访问网关私有方法）
-  gateway-panel-api.js 设置面板 API（/login-api/*，含 cookieName / cookieSecure / sessionPersistence 运行时覆盖）
+  gateway-panel-api.js 设置面板 API（/login-api/*，含 cookieName / cookieSecure / sessionPersistence / trustedProxies 运行时覆盖）
   forward.js    HTTP/WS 转发管道：Host/Origin 回环改写、upgrade 双向管道、lanAddresses
   upstream-auth.js 上游 BrowserAuth cookie 铸造（credentials record 读密钥 + 缓存；dsh <= 0.2.2 回退路径）
   upstream-provider.js 上游官方认证提供者（dsh >= 0.2.3：connection:authentication，旧版回退 connection.authentication；进程内随机凭据请求头，见 docs/adr/0001）
   rate-limit.js 三层防爆破状态机（全局限流 / 按地址锁定 / OTP 窗口）
+  client-ip.js  来源地址解析：trustedProxies 规则（IP / CIDR / loopback，部署配置与面板双写入口）
+                + x-forwarded-for 右起首个非受信跳、x-real-ip 兜底（审计 ip / 按地址锁定键 /
+                OTP 窗口键共用同一拼写；默认 [] = 从不读转发头，防伪造）
   auth.js       会话表（256-bit token）+ Cookie 编解码；持久化开关/冻结与吊销语义（签发 best-effort、吊销 strict）
   audit-log.js  审计日志文件 sink（JSONL，$DSH_HOME/auth-gateway/log/audit.log，按天轮转、保留 90 天）
   locale.js     页面语言解析（settings preference > Accept-Language > zh）
@@ -77,7 +80,7 @@ npm run deploy        # 语法检查 → 类型检查 → 测试 → 同步到 $
 - **自建弹窗必须自己接管 Escape/Tab**：设置面板宿主用 document 级（冒泡阶段）的 Escape 关闭自己，面板内的自建 dialog 若只监听冒泡，按 Escape 会连带关掉整个设置面板。`session-persistence-dialog.jsx` 与 `cookie-name-dialog.jsx` 的做法是在 document 上用**捕获阶段**监听，`preventDefault()` + `stopImmediatePropagation()` 抢占 Escape，并把 Tab 限制在弹窗内（保存中所有按钮禁用时也不让 Tab 逃逸）；新增弹窗照此办理。
 - **`settings.section` 的 `order` 必须严格大于官方全部 section 的最大值**：slot 列表按 `order` 稳定排序，与官方取值相等时位置由插件加载顺序决定；第三方面板必须落在所有官方菜单之后。
 - **登录失败只返回统一错误码** `invalid-credentials`（防凭据枚举）；受保护流程（OTP 绑定/禁用）才允许细分错误码。页面文案一律走 lib/errors.js 字典，不硬编码。
-- **安全状态变更必须留审计**：登录/登出/改密/OTP 启停经 `onAuthEvent` 输出（只含 kind/ip/reason，绝不带凭据），并与暴力破解告警（`onSecurityEvent`）一同落盘 `audit.log`（lib/audit-log.js）；错误密码计入与登录共享的按地址锁定。
+- **安全状态变更必须留审计**：登录/登出/改密/OTP 启停经 `onAuthEvent` 输出（只含 kind/ip/reason，绝不带凭据），并与暴力破解告警（`onSecurityEvent`）一同落盘 `audit.log`（lib/audit-log.js）；错误密码计入与登录共享的按地址锁定。**来源 IP 一律经 `gateway.sourceIp(req)`（lib/client-ip.js）取值**——默认 socket 对端；转发头只在**直连对端命中 `trustedProxies` 规则（即该头不可伪造）**时才采信（规则支持 IP / CIDR / `loopback`，部署配置与设置面板均可写，面板覆盖持久化于凭据记录、改完即生效）；禁止在各 handler 里各自读 `req.socket.remoteAddress` 或转发头，否则审计与锁定的键会漂移。
 - **凭据落盘模式**：原子写（temp + rename）、文件 0600 / 目录 0700；scrypt 只用异步 API；OTP secret 与（开启持久化时的）会话表先 AES-256-GCM 密封再写盘，主密钥缺失时显式报错、绝不静默重生成。会话持久化默认关闭；关闭语义是「磁盘上不得留票据」——启动、面板关闭与吊销失败都会尝试删除，重试不得短路成成功。
 - **CLI 脚本输出中英双语**（reset/uninstall 及首次部署控制台提示），保持既有格式风格。
 

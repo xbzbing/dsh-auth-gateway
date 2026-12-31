@@ -12,6 +12,7 @@
 
 import { createGateway, lanAddresses } from './lib/gateway.js'
 import { Config } from './lib/config.js'
+import { normalizeTrustedProxies } from './lib/client-ip.js'
 import { isValidCookieName } from './lib/auth.js'
 import { AuditLogWriter } from './lib/audit-log.js'
 import { hasPassword, setPassword, generateInitialPassword } from './lib/store.js'
@@ -49,6 +50,9 @@ const COOKIE_NAME_RECORD = 'dsh-auth-gateway/cookie-name'
 
 /** Our own credential record holding the panel's session-persistence decision. */
 const SESSION_PERSISTENCE_RECORD = 'dsh-auth-gateway/session-persistence'
+
+/** Our own credential record holding the panel's trusted-proxy rule override. */
+const PROXY_TRUST_RECORD = 'dsh-auth-gateway/proxy-trust'
 
 /**
  * Build the upstream browser-auth secret source (see
@@ -181,6 +185,44 @@ function sessionPersistenceStore(ctx) {
 }
 
 /**
+ * Build the credential-record persistence half of the trusted-proxy rule
+ * override (the settings panel writes it via POST /login-api/trusted-proxies).
+ * Same shape as the cookieSecure store: a grant payload in our own scope,
+ * which the credentials seam treats as opaque. The list is re-validated on
+ * read — a corrupt record degrades to the deployment config (never bricks
+ * startup) — and on write, so a bad list can never reach the live matcher.
+ * @param {import('@deepseek-ai/cordis').Context} ctx
+ */
+function proxyTrustStore(ctx) {
+  return {
+    read: async () => {
+      try {
+        const record = await ctx.credentials.readRecord(PROXY_TRUST_RECORD)
+        const proxies = record?.kind === 'grant' ? record.payload?.proxies : undefined
+        // No record → null ("no override"); a record with a list → normalized
+        // rules; anything else throws into the catch below.
+        return Array.isArray(proxies) ? normalizeTrustedProxies(proxies) : null
+      } catch (err) {
+        // A broken record must not brick startup: fall back to the
+        // deployment config, keep the panel's write path available (a failed
+        // write reports storage-failed).
+        ctx.logger.warn('[dsh-auth-gateway] 读取受信代理面板设置失败，回退到部署配置: %s',
+          err instanceof Error ? err.message : String(err))
+        return null
+      }
+    },
+    write: async (rules) => {
+      await ctx.credentials.modifyRecord(PROXY_TRUST_RECORD, async () => ({
+        kind: 'grant', payload: { proxies: normalizeTrustedProxies(rules) },
+      }))
+    },
+    clear: async () => {
+      await ctx.credentials.deleteRecord(PROXY_TRUST_RECORD)
+    },
+  }
+}
+
+/**
  * @param {import('@deepseek-ai/cordis').Context} ctx
  * @param {object} [config] - plugin config from the composition
  */
@@ -210,6 +252,11 @@ export async function apply(ctx, config) {
   // is on, the persisted session table is restored before anything is served).
   const sessionPersistenceStoreInstance = sessionPersistenceStore(ctx)
   const sessionPersistenceOverride = await sessionPersistenceStoreInstance.read()
+  // Same for the trusted-proxy rules, read BEFORE the gateway listens so the
+  // very first request already resolves source addresses with the effective
+  // list (empty record → the deployment `trustedProxies` rules).
+  const proxyTrustStoreInstance = proxyTrustStore(ctx)
+  const proxyTrustOverride = await proxyTrustStoreInstance.read()
   // Running version + repository, read from the package.json shipped beside
   // this module: the settings panel displays them and the update check
   // compares against them. Read once per apply — a deploy replaces both the
@@ -250,6 +297,8 @@ export async function apply(ctx, config) {
     cookieNameOverrideStore: cookieNameOverrideStoreInstance,
     sessionPersistenceOverride,
     sessionPersistenceStore: sessionPersistenceStoreInstance,
+    trustedProxiesOverride: proxyTrustOverride,
+    trustedProxiesOverrideStore: proxyTrustStoreInstance,
     // Automatic checks are opt-IN (default off), so a fresh install makes no
     // outbound request. The panel's "check for updates" button drives an
     // explicit on-demand check whatever this is set to.

@@ -33,6 +33,9 @@ export type SessionPersistenceSource = 'deployment' | 'panel'
 /** Where the effective session-cookie name comes from. */
 export type CookieNameSource = 'deployment' | 'panel'
 
+/** Where the effective trusted-proxy rule list comes from. */
+export type ProxyTrustSource = 'deployment' | 'panel'
+
 /**
  * The plugin's own block inside `config`. Index-signature'd because the body
  * spreads the whole resolved OTP config (issuer, period, window, …); the
@@ -60,6 +63,12 @@ export interface PanelPluginConfig {
   sessionPersistence?: boolean
   /** Where {@link sessionPersistence} comes from. */
   sessionPersistenceSource?: SessionPersistenceSource
+  /** Effective trusted-proxy rules — addresses, CIDR ranges or `loopback` (panel override beats the config). */
+  trustedProxies?: string[]
+  /** Where {@link trustedProxies} comes from. */
+  trustedProxiesSource?: ProxyTrustSource
+  /** Canonical socket peer of THIS settings request: the address an admin behind a proxy must add to the list. */
+  trustedProxiesPeer?: string | null
 }
 
 /** Body of `GET /login-api/settings`. */
@@ -120,4 +129,22 @@ export interface PanelCookieNameBody {
   /** Machine code on failure (`invalid-cookie-name`, `change-in-progress`,
    *  `rate-limited`, `storage-unavailable`, `storage-failed`, `epoch-unavailable`, `session-revoke-failed`). */
   error?: string
+}
+
+/**
+ * Body of `POST /login-api/trusted-proxies` (save or `{reset: true}`), the
+ * panel editor for the rules that decide whether a forwarding header may be
+ * believed (lib/client-ip.js).
+ */
+export interface PanelTrustedProxiesBody {
+  ok: boolean
+  /** The effective rules after the write (or the unchanged effective list). */
+  trustedProxies?: string[]
+  /** Where {@link trustedProxies} comes from after the write. */
+  trustedProxiesSource?: ProxyTrustSource
+  /** Machine code on failure (`bad-payload`, `invalid-rule`, `invalid-password`,
+   *  `rate-limited`, `too-many-attempts`, `storage-unavailable`, `storage-failed`,
+   *  `onboarding-required`). */
+  error?: string
+  retryAfterSeconds?: number
 }

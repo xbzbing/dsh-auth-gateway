@@ -60,7 +60,7 @@ function closeUpstream() {
 
 let gateway, gatewayPort, home
 
-async function startGateway(policy, cookieSecure, cookieSecureOverride, cookieSecureOverrideStore, publicPaths, cookieName, apiPrefixes) {
+async function startGateway(policy, cookieSecure, cookieSecureOverride, cookieSecureOverrideStore, publicPaths, cookieName, apiPrefixes, trustedProxies) {
   home = mkdtempSync(join(tmpdir(), 'dsh-auth-gateway-test-'))
   process.env.DSH_HOME = home
   gateway = new LoginGateway({
@@ -75,6 +75,7 @@ async function startGateway(policy, cookieSecure, cookieSecureOverride, cookieSe
     ...(publicPaths !== undefined ? { publicPaths } : {}),
     ...(cookieName !== undefined ? { cookieName } : {}),
     ...(apiPrefixes !== undefined ? { apiPrefixes } : {}),
+    ...(trustedProxies !== undefined ? { trustedProxies } : {}),
   })
   await gateway.start()
   gatewayPort = gateway.address().port
@@ -1335,6 +1336,59 @@ test('lockout keys on the socket address and ignores x-forwarded-for', async () 
     headers: { 'x-forwarded-for': '10.0.0.9' },
   })
   assert.equal(spoofed.status, 429)
+})
+
+test('trusted proxy: audit IP and lockout key come from x-forwarded-for', async () => {
+  // Restart with a trusted-proxy list: the test client connects from
+  // 127.0.0.1, which now counts AS THE PROXY, so its forwarded chain is read.
+  await gateway.close()
+  delete process.env.DSH_HOME
+  rmSync(home, { recursive: true, force: true })
+  await startGateway(undefined, undefined, undefined, undefined, undefined, undefined, undefined, ['127.0.0.1'])
+  await setPassword('GoodPass1')
+  const audit = []
+  gateway.onAuthEvent = (event) => audit.push(event)
+
+  // The forwarded client address is recorded — not the proxy's socket peer.
+  const first = await request('/login/auth', {
+    method: 'POST', body: { password: 'wrong' }, headers: { 'x-forwarded-for': '203.0.113.7' },
+  })
+  assert.equal(first.status, 401)
+  assert.equal(audit.at(-1).ip, '203.0.113.7')
+
+  // A forged prefix (what a client sends) sits LEFT of the address the proxy
+  // appends after it, so the walk never reaches it.
+  const forged = await request('/login/auth', {
+    method: 'POST', body: { password: 'wrong' }, headers: { 'x-forwarded-for': '6.6.6.6, 203.0.113.7' },
+  })
+  assert.equal(forged.status, 401)
+  assert.equal(audit.at(-1).ip, '203.0.113.7')
+
+  // Two more failures bring this client to four (2 + 2 = 4)…
+  for (let i = 0; i < 2; i += 1) {
+    const res = await request('/login/auth', {
+      method: 'POST', body: { password: 'wrong' }, headers: { 'x-forwarded-for': '203.0.113.7' },
+    })
+    assert.equal(res.status, 401, `wrong password #${i + 3}`)
+  }
+  // …and the fifth trips ITS lockout — answered with 429 right away.
+  const trip = await request('/login/auth', {
+    method: 'POST', body: { password: 'wrong' }, headers: { 'x-forwarded-for': '203.0.113.7' },
+  })
+  assert.equal(trip.status, 429)
+  const locked = await request('/login/auth', {
+    method: 'POST', body: { password: 'GoodPass1' }, headers: { 'x-forwarded-for': '203.0.113.7' },
+  })
+  assert.equal(locked.status, 429, 'the forwarded address is locked, even with the right password')
+  assert.equal(audit.at(-1).reason, 'too-many-attempts')
+
+  // The lock keys on the forwarded address, not on the proxy peer: another
+  // client behind the SAME proxy is unaffected (this is the granularity the
+  // socket-only keying could never provide).
+  const other = await request('/login/auth', {
+    method: 'POST', body: { password: 'GoodPass1' }, headers: { 'x-forwarded-for': '203.0.113.8' },
+  })
+  assert.equal(other.status, 200)
 })
 
 test('rate maps prune stale entries instead of growing without bound', async () => {

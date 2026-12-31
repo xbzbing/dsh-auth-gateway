@@ -27,6 +27,7 @@ test('undefined/null config gets defaults', () => {
       cookieSecure: 'auto',
       publicPaths: ['/oauth/callback'],
       apiPrefixes: [],
+      trustedProxies: [],
     },
   })
   assert.deepEqual(validate(null), validate(undefined))
@@ -46,6 +47,7 @@ test('partial config keeps defaults for omitted fields', () => {
       cookieSecure: 'auto',
       publicPaths: ['/oauth/callback'],
       apiPrefixes: [],
+      trustedProxies: [],
     },
   })
 })
@@ -258,6 +260,41 @@ test('apiPrefixes: all entry points reject malformed values rather than dropping
     const issue = validate(config).issues?.[0]
     assert.deepEqual(issue?.path, ['apiPrefixes'], label)
     assert.match(issue.message, /apiPrefixes/, label)
+    assert.throws(() => createGateway(config), { message: issue.message }, label)
+    assert.throws(() => new LoginGateway(config), { message: issue.message }, label)
+  }
+})
+
+test('trustedProxies: schema, factory and constructor normalize the same inputs', async () => {
+  const { createGateway, LoginGateway } = await import('../lib/gateway.js')
+  for (const [trustedProxies, expected] of [
+    [undefined, []], [[], []],
+    [['127.0.0.1', '::1'], ['127.0.0.1', '::1']],
+    ['127.0.0.1, ::1', ['127.0.0.1', '::1']],
+    // CIDR (Docker/LAN ranges) and the loopback shorthand are first-class rules.
+    [['172.20.0.0/16', 'loopback'], ['172.20.0.0/16', 'loopback']],
+    ['172.20.5.7/16\nloopback', ['172.20.0.0/16', 'loopback']],
+    // Canonical dedupe: the mapped spelling is the same address.
+    [['127.0.0.1', '::ffff:127.0.0.1'], ['127.0.0.1']],
+  ]) {
+    const config = { trustedProxies }
+    assert.deepEqual(validate(config).value?.trustedProxies, expected, JSON.stringify(trustedProxies))
+    assert.deepEqual(createGateway(config).trustedProxies, expected, JSON.stringify(trustedProxies))
+    assert.deepEqual(new LoginGateway(config).trustedProxies, expected, JSON.stringify(trustedProxies))
+  }
+})
+
+test('trustedProxies: only IP literals are accepted (a typo must fail loud)', async () => {
+  const { createGateway, LoginGateway } = await import('../lib/gateway.js')
+  for (const trustedProxies of [
+    'localhost', ['localhost'], ['10.0.0.0/33'], ['1.2.3'], ['999.1.1.1'],
+    ['127.0.0.1', 'evil'], [''], [[]], 42, false, {},
+  ]) {
+    const config = { trustedProxies }
+    const label = JSON.stringify(trustedProxies)
+    const issue = validate(config).issues?.[0]
+    assert.deepEqual(issue?.path, ['trustedProxies'], label)
+    assert.match(issue.message, /trustedProxies/, label)
     assert.throws(() => createGateway(config), { message: issue.message }, label)
     assert.throws(() => new LoginGateway(config), { message: issue.message }, label)
   }

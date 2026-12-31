@@ -21,6 +21,7 @@ JS_FILES=(
   lib/audit-log.js
   lib/gateway-panel-api.js
   lib/auth.js
+  lib/client-ip.js
   lib/config.js
   lib/errors.js
   lib/lan-trust-script.js

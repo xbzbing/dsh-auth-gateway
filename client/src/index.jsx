@@ -99,6 +99,11 @@ const PROXY_FAILURE_CODES = {
   'storage-unavailable': 'storage-unavailable',
   'storage-failed': 'storage-failed',
   'onboarding-required': 'onboarding',
+  // Session-lifecycle refusals: without these the panel would report a
+  // generic "network error" for an expired session or an unverified 2FA.
+  'unauthenticated': 'sessionExpired',
+  'otp-required': 'otpRequired',
+  'change-in-progress': 'change-in-progress',
 }
 
 /**
@@ -165,6 +170,7 @@ function UserSettingsPanel({ api, t }) {
   const [proxyRules, setProxyRules] = useState([])
   const [proxySource, setProxySource] = useState('deployment')
   const [proxyPeer, setProxyPeer] = useState(null)
+  const [proxyHeader, setProxyHeader] = useState('x-forwarded-for')
   const [proxyDraft, setProxyDraft] = useState('')
   const [proxyPassword, setProxyPassword] = useState('')
   const [proxySaving, setProxySaving] = useState(false)
@@ -437,6 +443,7 @@ function UserSettingsPanel({ api, t }) {
         setProxyRules(proxyList)
         setProxySource(cfg.trustedProxiesSource === 'panel' ? 'panel' : 'deployment')
         setProxyPeer(typeof cfg.trustedProxiesPeer === 'string' ? cfg.trustedProxiesPeer : null)
+        setProxyHeader(cfg.trustedProxyHeader === 'x-real-ip' ? 'x-real-ip' : 'x-forwarded-for')
         setProxyDraft(proxyList.join('\n'))
         setProxyPassword('')
         setProxyHint(null)
@@ -511,9 +518,11 @@ function UserSettingsPanel({ api, t }) {
     }
   }
 
-  /** Parse the textarea into rules: non-empty trimmed lines, order kept. */
+  /** Parse the textarea into rules: newline- OR comma-separated (the README
+  *  documents both spellings, so a pasted `a, b` line must not arrive as one
+  *  invalid rule), order kept. */
   function proxyDraftRules() {
-    return proxyDraft.split('\n').map((line) => line.trim()).filter((line) => line !== '')
+    return proxyDraft.split(/[\n,]/).map((entry) => entry.trim()).filter((entry) => entry !== '')
   }
 
   /** Append the observed socket peer — the proxy this deployment runs behind. */
@@ -846,6 +855,7 @@ function UserSettingsPanel({ api, t }) {
           rules={proxyRules}
           source={proxySource}
           peer={proxyPeer}
+          header={proxyHeader}
           draft={proxyDraft}
           password={proxyPassword}
           saving={proxySaving}

@@ -446,6 +446,8 @@ export async function apply(ctx, config) {
       'session-persistence-change-failed': '会话持久化设置变更失败',
       'cookie-name-change': '会话 Cookie 名称已变更',
       'cookie-name-change-failed': '会话 Cookie 名称变更失败',
+      'trusted-proxies-change': '受信代理规则已变更',
+      'trusted-proxies-change-failed': '受信代理规则变更失败',
       'session-persist-failed': '会话落盘失败',
       'session-persistence-restore': '会话持久化启动恢复',
       'session-carry-restore': '会话随进程内重新加载移交',

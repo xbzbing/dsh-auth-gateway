@@ -10,8 +10,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  canonIp, normalizeTrustedProxies, compileProxyRules, isTrustedProxy,
-  resolveClientIp, MAX_TRUSTED_PROXIES,
+  canonIp, normalizeTrustedProxies, normalizeProxyHeader, compileProxyRules,
+  isTrustedProxy, resolveClientIp, MAX_TRUSTED_PROXIES,
 } from '../lib/client-ip.js'
 
 /** Request-shaped stub: a socket peer plus optional headers. */
@@ -134,25 +134,100 @@ test('a malformed hop stops the walk and keeps the peer', () => {
   assert.equal(resolveClientIp(req('127.0.0.1', { 'x-forwarded-for': '10.0.0.1' }), ['127.0.0.1', '10.0.0.1']), '127.0.0.1')
 })
 
-test('x-real-ip is the fallback when no chain is present', () => {
+test('exactly ONE header is believed: x-real-ip is ignored unless designated', () => {
   const rules = ['172.20.0.0/16']
-  // Single-value header written by the proxy (nginx proxy_set_header X-Real-IP).
-  assert.equal(resolveClientIp(req('172.20.0.3', { 'x-real-ip': '203.0.113.7' }), rules), '203.0.113.7')
-  // A chain always wins: it carries hop information the single value does not.
+  // Default designation (x-forwarded-for): a lone X-Real-IP — whatever wrote
+  // it — never counts.
+  assert.equal(resolveClientIp(req('172.20.0.3', { 'x-real-ip': '203.0.113.7' }), rules), '172.20.0.3')
+  // A chain still wins under the default designation.
   assert.equal(
     resolveClientIp(req('172.20.0.3', { 'x-forwarded-for': '203.0.113.7', 'x-real-ip': '9.9.9.9' }), rules),
     '203.0.113.7',
   )
-  // Garbage in the single header falls back to the peer, never a bad parse.
-  assert.equal(resolveClientIp(req('172.20.0.3', { 'x-real-ip': 'not-an-ip' }), rules), '172.20.0.3')
+  // Designating x-real-ip (proxy writes only that header): the single value
+  // counts, and a client-supplied x-forwarded-for is NEVER read — a proxy
+  // that does not touch XFF passes it through untouched, so believing both
+  // headers would let the client rotate its own source per request.
+  assert.equal(resolveClientIp(req('172.20.0.3', { 'x-real-ip': '203.0.113.7' }), rules, 'x-real-ip'), '203.0.113.7')
+  assert.equal(
+    resolveClientIp(req('172.20.0.3', { 'x-forwarded-for': '6.6.6.6', 'x-real-ip': '203.0.113.7' }), rules, 'x-real-ip'),
+    '203.0.113.7',
+    'the spoofed chain must not win when x-real-ip is the designated header',
+  )
+  assert.equal(
+    resolveClientIp(req('172.20.0.3', { 'x-forwarded-for': '6.6.6.6' }), rules, 'x-real-ip'),
+    '172.20.0.3',
+    'no designated header → the peer, never the other header',
+  )
+  // Garbage in the designated header falls back to the peer, never a bad parse.
+  assert.equal(resolveClientIp(req('172.20.0.3', { 'x-real-ip': 'not-an-ip' }), rules, 'x-real-ip'), '172.20.0.3')
   // Still only behind a trusted peer.
-  assert.equal(resolveClientIp(req('203.0.113.9', { 'x-real-ip': '9.9.9.9' }), rules), '203.0.113.9')
+  assert.equal(resolveClientIp(req('203.0.113.9', { 'x-real-ip': '9.9.9.9' }), rules, 'x-real-ip'), '203.0.113.9')
 })
 
 test('proxy-style chain entries (port / brackets) parse', () => {
   const rules = ['127.0.0.1']
   assert.equal(resolveClientIp(req('127.0.0.1', { 'x-forwarded-for': '203.0.113.7:4711' }), rules), '203.0.113.7')
   assert.equal(resolveClientIp(req('127.0.0.1', { 'x-forwarded-for': '[2001:db8::1]:443' }), rules), '2001:db8::1')
+})
+
+test('canonIp is idempotent, including uncompressed IPv4-mapped spellings', () => {
+  // Regression (review Required 2): WHATWG canonicalizes
+  // `0:0:0:0:0:ffff:127.0.0.1` to the hex form `::ffff:7f00:1`; folding only
+  // the pre-canonical spellings left canonIp non-idempotent, so normalize()
+  // emitted a rule its own validator rejected on the next pass (config
+  // validated, gateway constructor threw).
+  for (const spelling of [
+    '0:0:0:0:0:ffff:127.0.0.1',
+    '0:0:0:0:0:FFFF:7F00:1',
+    '::ffff:127.0.0.1',
+    '::ffff:7f00:1',
+    '0000:0000:0000:0000:0000:ffff:7f00:0001',
+  ]) {
+    const once = canonIp(spelling)
+    assert.equal(once, '127.0.0.1', `${spelling} folds to dotted IPv4`)
+    assert.equal(canonIp(once), once, 'a second pass must be a fixed point')
+  }
+  // Non-mapped IPv6 keeps its canonical spelling and stays a fixed point.
+  for (const spelling of ['FD00::1', 'fd00:0:0:0:0:0:0:1', '::1']) {
+    const once = canonIp(spelling)
+    assert.equal(canonIp(once), once, `${spelling} must be a fixed point`)
+  }
+})
+
+test('normalizeTrustedProxies output passes its own validator again', () => {
+  for (const input of [
+    ['0:0:0:0:0:ffff:7f00:1'],
+    ['0:0:0:0:0:ffff:7f00:1/32'],
+    ['172.20.5.7/16', '::ffff:172.20.0.1'],
+    ['loopback', 'FD00::/64'],
+  ]) {
+    const once = normalizeTrustedProxies(input)
+    assert.deepEqual(normalizeTrustedProxies(once), once, `re-normalizing ${JSON.stringify(input)} must be stable`)
+  }
+  // A mapped prefix folds to IPv4, so an IPv6-width prefix on it is a clear
+  // configuration error — rejected at the SCHEMA, not at the constructor.
+  assert.throws(() => normalizeTrustedProxies(['0:0:0:0:0:ffff:7f00:0/104']), /IPv4 CIDR/)
+})
+
+test('mapped and plain spellings resolve to the same source address', () => {
+  const rules = ['172.20.0.0/16']
+  // The peer may be spelled IPv4-mapped by a dual-stack socket; it must match
+  // the IPv4 CIDR and resolve exactly like its plain spelling.
+  assert.equal(resolveClientIp(req('::ffff:172.20.0.3', { 'x-forwarded-for': '203.0.113.7' }), rules), '203.0.113.7')
+  assert.equal(resolveClientIp(req('172.20.0.3', { 'x-forwarded-for': '203.0.113.7' }), rules), '203.0.113.7')
+  assert.equal(isTrustedProxy('::ffff:172.20.0.3', rules), true)
+  assert.equal(isTrustedProxy('0:0:0:0:0:ffff:ac14:3', rules), true)
+})
+
+test('normalizeProxyHeader accepts only the two designated headers', () => {
+  assert.equal(normalizeProxyHeader(undefined), 'x-forwarded-for')
+  assert.equal(normalizeProxyHeader(null), 'x-forwarded-for')
+  assert.equal(normalizeProxyHeader('x-forwarded-for'), 'x-forwarded-for')
+  assert.equal(normalizeProxyHeader('X-Real-IP'), 'x-real-ip')
+  for (const bad of ['x-real-ip, x-forwarded-for', 'forwarded', '', 42, true, ['x-real-ip']]) {
+    assert.throws(() => normalizeProxyHeader(bad), /trustedProxyHeader/, JSON.stringify(bad))
+  }
 })
 
 test('a socket without an address reports unknown', () => {

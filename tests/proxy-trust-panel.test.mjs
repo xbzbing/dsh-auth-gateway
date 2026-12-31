@@ -25,6 +25,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { LoginGateway } from '../lib/gateway.js'
 import { setPassword } from '../lib/store.js'
+import { enableOTP } from '../lib/otp-store.js'
+import { _resetMasterKeyCache } from '../lib/otp-crypto.js'
 
 const PASSWORD = 'GoodPass1'
 
@@ -60,6 +62,7 @@ async function startGateway({
     home = mkdtempSync(join(tmpdir(), 'dsh-auth-gateway-proxy-'))
   }
   process.env.DSH_HOME = home
+  _resetMasterKeyCache()
   gateway = new LoginGateway({
     listenHost: '127.0.0.1',
     listenPort: 0,
@@ -134,12 +137,151 @@ function save(cookie, body) {
   return request('/login-api/trusted-proxies', { method: 'POST', cookie, body })
 }
 
+
+test('a stale record survives a failed startup read — reset must still clear the disk', async () => {
+  // Review Required 1: read() degrades to null when the credential service
+  // fails, while an old override may still sit on disk. Memory then says "no
+  // override", so a reset that trusted memory would answer 200, skip clear(),
+  // and resurrect the old rules at the next boot.
+  let disk = ['10.0.0.0/8'] // what a previous panel save left behind
+  const store = {
+    read: async () => null, // the startup read failed
+    write: async (rules) => { disk = rules },
+    clear: async () => { disk = null },
+    get diskValue() { return disk },
+  }
+  await stopGateway()
+  await startGateway({ trustedProxiesOverrideStore: store })
+  const cookie = await login()
+
+  // The panel reports the deployment config (it cannot see the stale record).
+  const before = await request('/login-api/settings', { cookie })
+  assert.equal(JSON.parse(before.body).config['dsh-auth-gateway'].trustedProxiesSource, 'deployment')
+
+  // Reset must clear the disk UNCONDITIONALLY — memory cannot prove it is clean.
+  const reset = await save(cookie, { reset: true, password: PASSWORD })
+  assert.equal(reset.status, 200)
+  assert.equal(store.diskValue, null, 'reset must clear a stale record memory cannot see')
+
+  // Same for saving exactly the deployment rules.
+  disk = ['10.0.0.0/8']
+  const redeploy = await save(cookie, { proxies: [], password: PASSWORD })
+  assert.equal(redeploy.status, 200)
+  assert.equal(store.diskValue, null, 'saving the deployment rules must clear a stale record too')
+})
+
+test('concurrent writes are serialized: the second is refused with change-in-progress', async () => {
+  // Review Required 1: without a guard, B answers from memory while A is
+  // still awaiting its record write — "already restored" for a state the
+  // disk does not hold yet.
+  let disk = null
+  let markWrite
+  const writeStarted = new Promise((resolve) => { markWrite = resolve })
+  let releaseWrite
+  const gate = new Promise((resolve) => { releaseWrite = resolve })
+  const store = {
+    read: async () => null,
+    write: async (rules) => { markWrite(); await gate; disk = rules },
+    clear: async () => { disk = null },
+    get diskValue() { return disk },
+  }
+  await stopGateway()
+  await startGateway({ trustedProxiesOverrideStore: store })
+  const cookie = await login()
+
+  const first = save(cookie, { proxies: ['127.0.0.1'], password: PASSWORD })
+  await writeStarted // the first write is now in flight
+  const second = await save(cookie, { proxies: ['loopback'], password: PASSWORD })
+  assert.equal(second.status, 409)
+  assert.equal(JSON.parse(second.body).error, 'change-in-progress')
+  assert.ok(audit.some((e) => e.kind === 'trusted-proxies-change-failed' && e.reason === 'change-in-progress'))
+
+  releaseWrite()
+  const firstRes = await first
+  assert.equal(firstRes.status, 200)
+  // One winner, one refusal, and the record matches the live list.
+  assert.deepEqual(store.diskValue, ['127.0.0.1'])
+  assert.deepEqual(gateway.trustedProxies, ['127.0.0.1'])
+})
+
+test('an uncompressed IPv4-mapped rule is normalized once and never re-rejected', async () => {
+  // Review Required 2: canonIp used to leave this spelling half-canonical, so
+  // the panel write re-normalized it into a rule its own validator refused
+  // (500 storage-failed) and the plugin could fail to start after a config that validated.
+  const store = memoryStore()
+  await stopGateway()
+  await startGateway({ trustedProxiesOverrideStore: store })
+  const cookie = await login()
+
+  const res = await save(cookie, { proxies: ['0:0:0:0:0:ffff:7f00:1'], password: PASSWORD })
+  assert.equal(res.status, 200, 'the schema accepted it, so the panel write must not fail')
+  const body = JSON.parse(res.body)
+  assert.deepEqual(body.trustedProxies, ['127.0.0.1'])
+  assert.deepEqual(store.value, ['127.0.0.1'], 'the record holds the canonical rule')
+
+  // What index.js does on the next read: re-normalizing must be a fixed point.
+  const again = await request('/login-api/settings', { cookie })
+  assert.deepEqual(JSON.parse(again.body).config['dsh-auth-gateway'].trustedProxies, ['127.0.0.1'])
+})
+
+test('saving the deployment rules clears the override even when the deployment list is non-empty', async () => {
+  const store = memoryStore()
+  await stopGateway()
+  await startGateway({ trustedProxies: ['10.0.0.0/8'], trustedProxiesOverrideStore: store })
+  const cookie = await login()
+  await save(cookie, { proxies: ['127.0.0.1'], password: PASSWORD })
+  assert.equal(store.value.length, 1)
+
+  const res = await save(cookie, { proxies: ['10.0.0.0/8'], password: PASSWORD })
+  assert.equal(res.status, 200)
+  const body = JSON.parse(res.body)
+  assert.equal(body.trustedProxiesSource, 'deployment')
+  assert.deepEqual(body.trustedProxies, ['10.0.0.0/8'])
+  assert.equal(store.value, null, 'the duplicate override is cleared, not pinned')
+  assert.deepEqual(gateway.trustedProxies, ['10.0.0.0/8'])
+})
+
+test('a session that still owes its 2FA check cannot rewrite the trust list', async () => {
+  // Login happened while 2FA was off; OTP was enabled afterwards, so the
+  // session exists but is not OTP-verified. Every security-state write is
+  // gated on a FULLY verified session (#verifiedTokenOr401).
+  await setPassword(PASSWORD)
+  const res = await request('/login/auth', { method: 'POST', body: { password: PASSWORD } })
+  assert.equal(res.status, 200)
+  const cookie = cookieValue(res.headers)
+  await enableOTP()
+
+  const refused = await save(cookie, { proxies: ['127.0.0.1'], password: PASSWORD })
+  assert.equal(refused.status, 401)
+  assert.equal(JSON.parse(refused.body).error, 'otp-required')
+  assert.equal(store0(), null, 'nothing was written')
+  assert.deepEqual(gateway.trustedProxies, [], 'and nothing changed live')
+
+  // The settings read is gated the same way — no half-authenticated peek.
+  const settings = await request('/login-api/settings', { cookie })
+  assert.equal(settings.status, 401)
+})
+
+test('settings expose the designated forwarding header for the card', async () => {
+  const cookie = await login()
+  const res = await request('/login-api/settings', { cookie })
+  const cfg = JSON.parse(res.body).config['dsh-auth-gateway']
+  assert.equal(cfg.trustedProxyHeader, 'x-forwarded-for', 'the default designation')
+})
+
+/** The beforeEach store, reachable for assertions in tests that build their own. */
+let lastStore = null
+function store0() { return lastStore === null ? null : lastStore.value }
+
 before(async () => { await startUpstream() })
 after(async () => {
   upstream.closeAllConnections()
   await new Promise((resolve) => upstream.close(resolve))
 })
-beforeEach(async () => { await startGateway({ trustedProxiesOverrideStore: memoryStore() }) })
+beforeEach(async () => {
+  lastStore = memoryStore()
+  await startGateway({ trustedProxiesOverrideStore: lastStore })
+})
 afterEach(async () => { await stopGateway() })
 
 test('settings report the effective rules, their source and the socket peer', async () => {

@@ -392,8 +392,12 @@ test('panel api factory and card wire the trusted-proxy editor', () => {
   // the settings request — the one address the admin cannot look up anywhere
   // else (it is the proxy in front of the gateway).
   assert.ok(source.includes('cfg.trustedProxies') && source.includes('cfg.trustedProxiesSource')
-    && source.includes('cfg.trustedProxiesPeer'),
-  'the panel reads the effective rules, their source and the socket peer')
+    && source.includes('cfg.trustedProxiesPeer') && source.includes('cfg.trustedProxyHeader'),
+  'the panel reads the rules, their source, the socket peer and the designated header')
+  // The README documents comma-OR-newline separation, so a pasted `a, b`
+  // line must not arrive at the server as one invalid rule.
+  assert.ok(source.includes('split(/[\\n,]/)'),
+    'the rule editor splits on newlines AND commas')
   // Password-checked write: refuse a second submit while one is in flight
   // (scrypt + record write), like every other security write in this panel.
   assert.ok(source.includes('if (proxySaving || proxyPassword.length === 0) return'),

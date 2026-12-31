@@ -227,6 +227,7 @@ window.__ModuleLoader__.load({
 		  "proxy.source.panel": "\u6765\u6E90\uFF1A\u9762\u677F\u8BBE\u7F6E\uFF08\u5DF2\u6301\u4E45\u5316\uFF0C\u4F18\u5148\u4E8E\u90E8\u7F72\u914D\u7F6E\uFF09",
 		  "proxy.source.deployment": "\u6765\u6E90\uFF1A\u90E8\u7F72\u914D\u7F6E trustedProxies",
 		  "proxy.rules.none": "\uFF08\u7A7A\u2014\u2014\u4E0D\u91C7\u4FE1\u4EFB\u4F55\u8F6C\u53D1\u5934\uFF09",
+		  "proxy.header": "\u91C7\u4FE1\u7684\u8F6C\u53D1\u5934\uFF1A{header}\uFF08\u4EE3\u7406\u5FC5\u987B\u8986\u76D6\u6216\u8FFD\u52A0\u8BE5\u5934\uFF1B\u53E6\u4E00\u4E2A\u5934\u4E0D\u4F1A\u88AB\u8BFB\u53D6\uFF09",
 		  "proxy.rules.label": "\u53D7\u4FE1\u4EE3\u7406\u89C4\u5219\uFF08\u6BCF\u884C\u4E00\u6761\uFF09",
 		  "proxy.rules.placeholder": "172.20.0.0/16\n127.0.0.1\nloopback",
 		  "proxy.peer": "\u5F53\u524D\u8FDE\u63A5\u7684\u5BF9\u7AEF\u5730\u5740\uFF1A{peer}",
@@ -247,6 +248,9 @@ window.__ModuleLoader__.load({
 		  "proxy.failed.storage-failed": "\u4FDD\u5B58\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5",
 		  "proxy.failed.network": "\u7F51\u7EDC\u9519\u8BEF\uFF0C\u672A\u4FDD\u5B58",
 		  "proxy.failed.onboarding": "\u8BF7\u5148\u5B8C\u6210\u5F15\u5BFC\u6D41\u7A0B\uFF08\u8BBE\u7F6E\u65B0\u5BC6\u7801\uFF09\u540E\u518D\u4FEE\u6539\u6B64\u8BBE\u7F6E",
+		  "proxy.failed.sessionExpired": "\u767B\u5F55\u72B6\u6001\u5DF2\u5931\u6548\uFF0C\u8BF7\u91CD\u65B0\u767B\u5F55",
+		  "proxy.failed.otpRequired": "\u8BF7\u5148\u5B8C\u6210\u53CC\u56E0\u7D20\u9A8C\u8BC1",
+		  "proxy.failed.change-in-progress": "\u53E6\u4E00\u4E2A\u4FDD\u5B58\u6B63\u5728\u8FDB\u884C\uFF0C\u8BF7\u7A0D\u5019",
 		  "about.title": "\u5173\u4E8E",
 		  "about.version": "\u5F53\u524D\u7248\u672C",
 		  "about.unknown": "\u672A\u77E5",
@@ -421,6 +425,7 @@ window.__ModuleLoader__.load({
 		  "proxy.source.panel": "Source: panel setting (persisted, takes precedence over the deployment config)",
 		  "proxy.source.deployment": "Source: deployment config trustedProxies",
 		  "proxy.rules.none": "(empty \u2014 no forwarding header is trusted)",
+		  "proxy.header": "Trusted forwarding header: {header} \u2014 your proxy must overwrite or append it; the other header is never read",
 		  "proxy.rules.label": "Trusted proxy rules (one per line)",
 		  "proxy.rules.placeholder": "172.20.0.0/16\n127.0.0.1\nloopback",
 		  "proxy.peer": "Socket peer of this connection: {peer}",
@@ -441,6 +446,9 @@ window.__ModuleLoader__.load({
 		  "proxy.failed.storage-failed": "Save failed \u2014 retry later",
 		  "proxy.failed.network": "Network error \u2014 not saved",
 		  "proxy.failed.onboarding": "Finish onboarding (set your own password) before changing this setting",
+		  "proxy.failed.sessionExpired": "Your session has expired \u2014 sign in again",
+		  "proxy.failed.otpRequired": "Complete two-factor verification first",
+		  "proxy.failed.change-in-progress": "Another save is in progress \u2014 try again in a moment",
 		  "about.title": "About",
 		  "about.version": "Current version",
 		  "about.unknown": "unknown",
@@ -1328,6 +1336,7 @@ window.__ModuleLoader__.load({
 		  rules,
 		  source,
 		  peer,
+		  header,
 		  draft,
 		  password,
 		  saving,
@@ -1346,6 +1355,7 @@ window.__ModuleLoader__.load({
 		      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Pill, { tone: rules.length > 0 ? "success" : "neutral", children: rules.length > 0 ? t("proxy.pill.on") : t("proxy.pill.off") })
 		    ] }),
 		    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { style: DESC, children: t("proxy.desc") }),
+		    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { style: { ...DESC_FLUSH, marginBottom: "10px", color: T.textSecondary, fontSize: "12px", lineHeight: "18px" }, children: t("proxy.header", { header }) }),
 		    /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { style: CALLOUT, children: [
 		      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Icon, { name: "alert", size: 16, color: T.danger, style: { marginTop: "2px" } }),
 		      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { style: { ...DESC_FLUSH, color: T.textSecondary }, children: t("proxy.risk") })
@@ -1801,7 +1811,12 @@ window.__ModuleLoader__.load({
 		  "too-many-attempts": "too-many-attempts",
 		  "storage-unavailable": "storage-unavailable",
 		  "storage-failed": "storage-failed",
-		  "onboarding-required": "onboarding"
+		  "onboarding-required": "onboarding",
+		  // Session-lifecycle refusals: without these the panel would report a
+		  // generic "network error" for an expired session or an unverified 2FA.
+		  "unauthenticated": "sessionExpired",
+		  "otp-required": "otpRequired",
+		  "change-in-progress": "change-in-progress"
 		};
 		function UserSettingsPanel({ api, t }) {
 		  const [otpEnabled, setOtpEnabled] = (0, import_react3.useState)(false);
@@ -1833,6 +1848,7 @@ window.__ModuleLoader__.load({
 		  const [proxyRules, setProxyRules] = (0, import_react3.useState)([]);
 		  const [proxySource, setProxySource] = (0, import_react3.useState)("deployment");
 		  const [proxyPeer, setProxyPeer] = (0, import_react3.useState)(null);
+		  const [proxyHeader, setProxyHeader] = (0, import_react3.useState)("x-forwarded-for");
 		  const [proxyDraft, setProxyDraft] = (0, import_react3.useState)("");
 		  const [proxyPassword, setProxyPassword] = (0, import_react3.useState)("");
 		  const [proxySaving, setProxySaving] = (0, import_react3.useState)(false);
@@ -2035,6 +2051,7 @@ window.__ModuleLoader__.load({
 		        setProxyRules(proxyList);
 		        setProxySource(cfg.trustedProxiesSource === "panel" ? "panel" : "deployment");
 		        setProxyPeer(typeof cfg.trustedProxiesPeer === "string" ? cfg.trustedProxiesPeer : null);
+		        setProxyHeader(cfg.trustedProxyHeader === "x-real-ip" ? "x-real-ip" : "x-forwarded-for");
 		        setProxyDraft(proxyList.join("\n"));
 		        setProxyPassword("");
 		        setProxyHint(null);
@@ -2088,7 +2105,7 @@ window.__ModuleLoader__.load({
 		    }
 		  }
 		  function proxyDraftRules() {
-		    return proxyDraft.split("\n").map((line) => line.trim()).filter((line) => line !== "");
+		    return proxyDraft.split(/[\n,]/).map((entry) => entry.trim()).filter((entry) => entry !== "");
 		  }
 		  function addProxyPeer() {
 		    if (proxyPeer === null) return;
@@ -2415,6 +2432,7 @@ window.__ModuleLoader__.load({
 		          rules: proxyRules,
 		          source: proxySource,
 		          peer: proxyPeer,
+		          header: proxyHeader,
 		          draft: proxyDraft,
 		          password: proxyPassword,
 		          saving: proxySaving,

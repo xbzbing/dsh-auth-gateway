@@ -69,6 +69,8 @@ export interface PanelPluginConfig {
   trustedProxiesSource?: ProxyTrustSource
   /** Canonical socket peer of THIS settings request: the address an admin behind a proxy must add to the list. */
   trustedProxiesPeer?: string | null
+  /** The ONE forwarding header this deployment believes (`x-forwarded-for` or `x-real-ip`). */
+  trustedProxyHeader?: string
 }
 
 /** Body of `GET /login-api/settings`. */

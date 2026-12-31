@@ -1391,6 +1391,37 @@ test('trusted proxy: audit IP and lockout key come from x-forwarded-for', async 
   assert.equal(other.status, 200)
 })
 
+test('designated x-real-ip: the proxy-written value counts, a client x-forwarded-for never does', async () => {
+  // Review Required 3, end to end: a proxy that writes only X-Real-IP passes
+  // a client-supplied X-Forwarded-For through untouched. With x-real-ip as
+  // the designated header the gateway must ignore that chain entirely —
+  // otherwise the client rotates its own source per request and walks around
+  // the per-address lockout (and poisons the audit trail).
+  await gateway.close()
+  delete process.env.DSH_HOME
+  rmSync(home, { recursive: true, force: true })
+  await startGateway(undefined, undefined, undefined, undefined, undefined, undefined, undefined, ['127.0.0.1'])
+  gateway.trustedProxyHeader = 'x-real-ip'
+  await setPassword('GoodPass1')
+  const audit = []
+  gateway.onAuthEvent = (event) => audit.push(event)
+
+  // The forged chain must not become the source.
+  const forged = await request('/login/auth', {
+    method: 'POST', body: { password: 'wrong' },
+    headers: { 'x-forwarded-for': '6.6.6.6', 'x-real-ip': '203.0.113.7' },
+  })
+  assert.equal(forged.status, 401)
+  assert.equal(audit.at(-1).ip, '203.0.113.7', 'only the proxy-written header counts')
+
+  // Without the designated header the socket peer stands — never the chain.
+  const bare = await request('/login/auth', {
+    method: 'POST', body: { password: 'wrong' }, headers: { 'x-forwarded-for': '6.6.6.6' },
+  })
+  assert.equal(bare.status, 401)
+  assert.notEqual(audit.at(-1).ip, '6.6.6.6')
+})
+
 test('rate maps prune stale entries instead of growing without bound', async () => {
   // A distributed brute force rotating IPs would otherwise grow the
   // per-address maps for the whole process lifetime. Seed enough stale

@@ -30,7 +30,7 @@ function RuleChip({ rule }) {
 }
 
 export function ProxyTrustCard({
-  t, rules, source, peer, draft, password, saving, hint,
+  t, rules, source, peer, header, draft, password, saving, hint,
   onDraftChange, onPasswordChange, onAddPeer, onSave, onReset,
 }) {
   const dirty = draft !== rules.join('\n')
@@ -44,6 +44,12 @@ export function ProxyTrustCard({
         </Pill>
       </div>
       <p style={DESC}>{t('proxy.desc')}</p>
+
+      {/* Which header this deployment believes: the operator's proxy must
+          overwrite or append exactly that one — the other is never read. */}
+      <p style={{ ...DESC_FLUSH, marginBottom: '10px', color: T.textSecondary, fontSize: '12px', lineHeight: '18px' }}>
+        {t('proxy.header', { header })}
+      </p>
 
       {/* The consequence, stated where the decision is made. */}
       <div style={CALLOUT}>

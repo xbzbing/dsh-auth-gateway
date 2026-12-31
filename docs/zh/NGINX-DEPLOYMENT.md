@@ -133,7 +133,7 @@ server {
 - **map 的普通请求分支必须取 `keep-alive`，不要用 `close`**：网关转发响应时会剥离上游逐跳头（`connection`/`keep-alive` 等），连接语义只由客户端自己的 `Connection` 头决定。若反代给普通请求注入 `close`，与上游响应的 keep-alive 语义互相矛盾，高并发（页面首屏几十个并行请求）下会产生间歇性空 `400 Bad Request`（详见 [TROUBLESHOOTING.md 第 8 节](TROUBLESHOOTING.md)）；
 - `proxy_read_timeout` / `proxy_send_timeout` 设长——SSE 事件流（`/plugins/events`）是长连接，默认 60s 会被掐断；
 - 网关默认没有 HTTPS（`Secure` Cookie 未启用），由 nginx 终结 TLS 即可；
-- **审计日志要记真实外网 IP 就配 `trustedProxies`**：网关默认记 socket 对端（本例即 nginx 容器的地址），转发头不参与来源判定。规则可写在 profile patch 的 `dsh-auth-gateway.config`（`config:` 是整对象替换，追加字段时别漏掉原有字段），也可直接在设置面板「来源 IP 与反向代理」卡片里改——面板覆盖持久化于凭据记录、改完即生效，卡片还会显示「当前连接对端地址」供一键加入。条目支持 IP / CIDR（如 `172.20.0.0/16`，容器 IP 变了也不失效）/ `loopback`，多级反代要列出中间每一跳。配置后 `audit.log` 记录访客真实外网 IP，锁定与 OTP 限流也按真实客户端分桶；不配置则保持旧行为（防伪造）；
+- **审计日志要记真实外网 IP 就配 `trustedProxies`**：网关默认记 socket 对端（本例即 nginx 容器的地址），转发头不参与来源判定。规则可写在 profile patch 的 `dsh-auth-gateway.config`（`config:` 是整对象替换，追加字段时别漏掉原有字段），也可直接在设置面板「来源 IP 与反向代理」卡片里改——面板覆盖持久化于凭据记录、改完即生效，卡片还会显示「当前连接对端地址」供一键加入。条目支持 IP / CIDR（如 `172.20.0.0/16`，容器 IP 变了也不失效）/ `loopback`，多级反代要列出中间每一跳。配置后 `audit.log` 记录访客真实外网 IP，锁定与 OTP 限流也按真实客户端分桶；不配置则保持旧行为（防伪造）。本示例的 nginx 用的是 `$proxy_add_x_forwarded_for`（追加式），即默认的 `trustedProxyHeader: x-forwarded-for`；若你的代理只写 `X-Real-IP`，把该配置改为 `x-real-ip`（此时网关完全不读 `x-forwarded-for`），并确保代理**覆盖或追加**被指定的那个头、剥离客户端自带的同名头；
 
 ---
 

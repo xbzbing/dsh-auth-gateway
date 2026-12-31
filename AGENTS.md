@@ -16,8 +16,9 @@ lib/
   upstream-provider.js 上游官方认证提供者（dsh >= 0.2.3：connection:authentication，旧版回退 connection.authentication；进程内随机凭据请求头，见 docs/adr/0001）
   rate-limit.js 三层防爆破状态机（全局限流 / 按地址锁定 / OTP 窗口）
   client-ip.js  来源地址解析：trustedProxies 规则（IP / CIDR / loopback，部署配置与面板双写入口）
-                + x-forwarded-for 右起首个非受信跳、x-real-ip 兜底（审计 ip / 按地址锁定键 /
-                OTP 窗口键共用同一拼写；默认 [] = 从不读转发头，防伪造）
+                + 只采信 trustedProxyHeader 指定的唯一转发头（x-forwarded-for 右起首个非受信跳 /
+                x-real-ip 单值；审计 ip / 按地址锁定键 / OTP 窗口键共用同一拼写；
+                默认 [] = 从不读转发头，防伪造）
   auth.js       会话表（256-bit token）+ Cookie 编解码；持久化开关/冻结与吊销语义（签发 best-effort、吊销 strict）
   audit-log.js  审计日志文件 sink（JSONL，$DSH_HOME/auth-gateway/log/audit.log，按天轮转、保留 90 天）
   locale.js     页面语言解析（settings preference > Accept-Language > zh）

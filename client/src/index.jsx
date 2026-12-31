@@ -50,6 +50,7 @@ import { CookieSecureCard } from './cookie-secure-card.jsx'
 import { CookieNameCard } from './cookie-name-card.jsx'
 import { CookieNameDialog } from './cookie-name-dialog.jsx'
 import { SessionPersistenceCard } from './session-persistence-card.jsx'
+import { ProxyTrustCard } from './proxy-trust-card.jsx'
 import { SessionPersistenceDialog } from './session-persistence-dialog.jsx'
 import { AboutCard } from './about-card.jsx'
 import { OtpSetupDialog } from './otp-setup-dialog.jsx'
@@ -80,6 +81,18 @@ const COOKIE_NAME_FAILURE_CODES = {
 /** Server error codes the session-persistence toggle may answer, mapped to message keys. */
 const PERSIST_FAILURE_CODES = {
   'bad-payload': 'bad-payload',
+  'invalid-password': 'invalid-password',
+  'rate-limited': 'rate-limited',
+  'too-many-attempts': 'too-many-attempts',
+  'storage-unavailable': 'storage-unavailable',
+  'storage-failed': 'storage-failed',
+  'onboarding-required': 'onboarding',
+}
+
+/** Server error codes the trusted-proxy rule save may answer, mapped to message keys. */
+const PROXY_FAILURE_CODES = {
+  'bad-payload': 'bad-payload',
+  'invalid-rule': 'invalid-rule',
   'invalid-password': 'invalid-password',
   'rate-limited': 'rate-limited',
   'too-many-attempts': 'too-many-attempts',
@@ -145,6 +158,17 @@ function UserSettingsPanel({ api, t }) {
   const [persistPassword, setPersistPassword] = useState('')
   const [persistSaving, setPersistSaving] = useState(false)
   const [persistHint, setPersistHint] = useState(null)
+
+  // Trusted-proxy rules: the panel editor over the deployment
+  // `trustedProxies` (POST /login-api/trusted-proxies). `proxyDraft` is the
+  // textarea's raw text; the server re-validates every line on save.
+  const [proxyRules, setProxyRules] = useState([])
+  const [proxySource, setProxySource] = useState('deployment')
+  const [proxyPeer, setProxyPeer] = useState(null)
+  const [proxyDraft, setProxyDraft] = useState('')
+  const [proxyPassword, setProxyPassword] = useState('')
+  const [proxySaving, setProxySaving] = useState(false)
+  const [proxyHint, setProxyHint] = useState(null)
   // Set when a sign-out could not be made durable: the cookie is already gone
   // server-side, so the panel's data is dead and a second click cannot retry
   // the revocation. Render a terminal notice instead of a "signed in" card.
@@ -405,6 +429,17 @@ function UserSettingsPanel({ api, t }) {
         setPersistTarget(null)
         setPersistPassword('')
         setPersistHint(null)
+        // Trusted-proxy rules: absent on older gateways → no rules, from the
+        // deployment config (which is also its default).
+        const proxyList = Array.isArray(cfg.trustedProxies)
+          ? cfg.trustedProxies.filter((rule) => typeof rule === 'string')
+          : []
+        setProxyRules(proxyList)
+        setProxySource(cfg.trustedProxiesSource === 'panel' ? 'panel' : 'deployment')
+        setProxyPeer(typeof cfg.trustedProxiesPeer === 'string' ? cfg.trustedProxiesPeer : null)
+        setProxyDraft(proxyList.join('\n'))
+        setProxyPassword('')
+        setProxyHint(null)
       } else {
         // A non-ok answer (401: the session died while the panel was open;
         // 5xx: plugin/record state broken) must NOT render the default
@@ -473,6 +508,70 @@ function UserSettingsPanel({ api, t }) {
       setPersistHint({ tone: 'warn', text: t('persist.failed.network') })
     } finally {
       setPersistSaving(false)
+    }
+  }
+
+  /** Parse the textarea into rules: non-empty trimmed lines, order kept. */
+  function proxyDraftRules() {
+    return proxyDraft.split('\n').map((line) => line.trim()).filter((line) => line !== '')
+  }
+
+  /** Append the observed socket peer — the proxy this deployment runs behind. */
+  function addProxyPeer() {
+    if (proxyPeer === null) return
+    const rules = proxyDraftRules()
+    if (!rules.includes(proxyPeer)) setProxyDraft([...rules, proxyPeer].join('\n'))
+    if (proxyHint !== null) setProxyHint(null)
+  }
+
+  /** Adopt the server's answer after a save/reset (single success path). */
+  function adoptProxyTrust(data) {
+    const rules = Array.isArray(data.trustedProxies)
+      ? data.trustedProxies.filter((rule) => typeof rule === 'string')
+      : []
+    const fromPanel = data.trustedProxiesSource === 'panel'
+    setProxyRules(rules)
+    setProxySource(fromPanel ? 'panel' : 'deployment')
+    setProxyDraft(rules.join('\n'))
+    setProxyPassword('')
+    setProxyHint({ tone: 'success', text: t(fromPanel ? 'proxy.saved' : 'proxy.saved.reset') })
+  }
+
+  /** POST the edited rule list with the current password (never optimistic). */
+  async function saveProxyTrust() {
+    if (proxySaving || proxyPassword.length === 0) return
+    setProxySaving(true)
+    setProxyHint(null)
+    try {
+      const data = await api.setTrustedProxies(proxyDraftRules(), proxyPassword)
+      if (data?.ok === true) adoptProxyTrust(data)
+      else {
+        const code = PROXY_FAILURE_CODES[data?.error] ?? 'network'
+        setProxyHint({ tone: 'warn', text: t(`proxy.failed.${code}`) })
+      }
+    } catch {
+      setProxyHint({ tone: 'warn', text: t('proxy.failed.network') })
+    } finally {
+      setProxySaving(false)
+    }
+  }
+
+  /** POST the reset: drop the override and return to the deployment rules. */
+  async function resetProxyTrust() {
+    if (proxySaving || proxyPassword.length === 0) return
+    setProxySaving(true)
+    setProxyHint(null)
+    try {
+      const data = await api.resetTrustedProxies(proxyPassword)
+      if (data?.ok === true) adoptProxyTrust(data)
+      else {
+        const code = PROXY_FAILURE_CODES[data?.error] ?? 'network'
+        setProxyHint({ tone: 'warn', text: t(`proxy.failed.${code}`) })
+      }
+    } catch {
+      setProxyHint({ tone: 'warn', text: t('proxy.failed.network') })
+    } finally {
+      setProxySaving(false)
     }
   }
 
@@ -738,6 +837,32 @@ function UserSettingsPanel({ api, t }) {
           onToggle={togglePersistence}
         />
 
+        {/* Trusted proxies: which peers' forwarding headers the gateway may
+            believe when it resolves a source address (audit IP, lockout and
+            OTP rate-limit keys). Password-checked write, persisted via the
+            credential record (POST /login-api/trusted-proxies). */}
+        <ProxyTrustCard
+          t={t}
+          rules={proxyRules}
+          source={proxySource}
+          peer={proxyPeer}
+          draft={proxyDraft}
+          password={proxyPassword}
+          saving={proxySaving}
+          hint={proxyHint}
+          onDraftChange={(value) => {
+            setProxyDraft(value)
+            if (proxyHint !== null) setProxyHint(null)
+          }}
+          onPasswordChange={(value) => {
+            setProxyPassword(value)
+            if (proxyHint !== null) setProxyHint(null)
+          }}
+          onAddPeer={addProxyPeer}
+          onSave={saveProxyTrust}
+          onReset={resetProxyTrust}
+        />
+
         {/* About: running version, repository link, new-version notice */}
         <AboutCard
           t={t}
@@ -893,6 +1018,14 @@ function apply(ctx) {
     setSessionPersistence: async (enabled, password) => (await fetch(BASE + '/login-api/session-persistence', {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ enabled, password }),
+    })).json(),
+    setTrustedProxies: async (proxies, password) => (await fetch(BASE + '/login-api/trusted-proxies', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ proxies, password }),
+    })).json(),
+    resetTrustedProxies: async (password) => (await fetch(BASE + '/login-api/trusted-proxies', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ reset: true, password }),
     })).json(),
     logout: async () => (await fetch(BASE + '/login/logout', { method: 'POST' })).json(),
   }

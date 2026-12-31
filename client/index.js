@@ -219,6 +219,34 @@ window.__ModuleLoader__.load({
 		  "persist.failed.storage-failed": "\u4FDD\u5B58\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5",
 		  "persist.failed.network": "\u7F51\u7EDC\u9519\u8BEF\uFF0C\u672A\u4FDD\u5B58",
 		  "persist.failed.onboarding": "\u8BF7\u5148\u5B8C\u6210\u5F15\u5BFC\u6D41\u7A0B\uFF08\u8BBE\u7F6E\u65B0\u5BC6\u7801\uFF09\u540E\u518D\u4FEE\u6539\u6B64\u8BBE\u7F6E",
+		  "proxy.title": "\u6765\u6E90 IP \u4E0E\u53CD\u5411\u4EE3\u7406",
+		  "proxy.pill.on": "\u5DF2\u542F\u7528",
+		  "proxy.pill.off": "\u672A\u542F\u7528",
+		  "proxy.desc": "\u7F51\u5173\u4ECE\u300C\u6765\u6E90 IP\u300D\u8BFB\u53D6\u5BA1\u8BA1\u65E5\u5FD7\u3001\u6309\u5730\u5740\u9501\u5B9A\u4E0E OTP \u9650\u6D41\u3002\u7ECF\u53CD\u5411\u4EE3\u7406\u90E8\u7F72\u65F6\uFF0C\u53EA\u6709\u5F53\u76F4\u8FDE\u5BF9\u7AEF\u547D\u4E2D\u4E0B\u65B9\u89C4\u5219\uFF0C\u7F51\u5173\u624D\u91C7\u4FE1\u4EE3\u7406\u8F6C\u53D1\u7684 x-forwarded-for / x-real-ip\uFF08\u53D6\u53F3\u8D77\u7B2C\u4E00\u4E2A\u4E0D\u53EF\u4FE1\u5730\u5740\uFF09\uFF0C\u5426\u5219\u4E00\u5F8B\u4F7F\u7528\u76F4\u8FDE\u5BF9\u7AEF\u5730\u5740\u3002",
+		  "proxy.risk": "\u8F6C\u53D1\u5934\u672C\u8EAB\u53EF\u88AB\u5BA2\u6237\u7AEF\u4F2A\u9020\uFF0C\u53EA\u6709\u300C\u53D1\u51FA\u5B83\u7684\u5BF9\u7AEF\u4E0D\u53EF\u4F2A\u9020\u300D\u65F6\u624D\u53EF\u91C7\u4FE1\u3002\u8BF7\u53EA\u628A\u771F\u6B63\u8FD0\u884C\u53CD\u5411\u4EE3\u7406\u7684\u5730\u5740/\u7F51\u6BB5\u52A0\u5165\u89C4\u5219\uFF08\u5982 172.20.0.0/16\uFF09\uFF1B\u628A\u653B\u51FB\u8005\u53EF\u76F4\u8FDE\u7684\u5730\u5740\u52A0\u8FDB\u6765\uFF0C\u7B49\u4E8E\u91CD\u65B0\u6253\u5F00\u4F2A\u9020\u6765\u6E90\u3001\u7ED5\u8FC7\u9501\u5B9A\u7684\u53E3\u5B50\u3002\u89C4\u5219\u652F\u6301 IPv4/IPv6 \u5730\u5740\u3001CIDR \u7F51\u6BB5\u4E0E loopback \u7B80\u5199\uFF1B\u7559\u7A7A\u5373\u5B8C\u5168\u4E0D\u91C7\u4FE1\u8F6C\u53D1\u5934\uFF08\u4E0E\u672A\u914D\u7F6E\u65F6\u4E00\u81F4\uFF09\u3002",
+		  "proxy.source.panel": "\u6765\u6E90\uFF1A\u9762\u677F\u8BBE\u7F6E\uFF08\u5DF2\u6301\u4E45\u5316\uFF0C\u4F18\u5148\u4E8E\u90E8\u7F72\u914D\u7F6E\uFF09",
+		  "proxy.source.deployment": "\u6765\u6E90\uFF1A\u90E8\u7F72\u914D\u7F6E trustedProxies",
+		  "proxy.rules.none": "\uFF08\u7A7A\u2014\u2014\u4E0D\u91C7\u4FE1\u4EFB\u4F55\u8F6C\u53D1\u5934\uFF09",
+		  "proxy.rules.label": "\u53D7\u4FE1\u4EE3\u7406\u89C4\u5219\uFF08\u6BCF\u884C\u4E00\u6761\uFF09",
+		  "proxy.rules.placeholder": "172.20.0.0/16\n127.0.0.1\nloopback",
+		  "proxy.peer": "\u5F53\u524D\u8FDE\u63A5\u7684\u5BF9\u7AEF\u5730\u5740\uFF1A{peer}",
+		  "proxy.peer.add": "\u52A0\u5165\u5217\u8868",
+		  "proxy.confirm.label": "\u8F93\u5165\u5F53\u524D\u767B\u5F55\u5BC6\u7801\u4EE5\u4FDD\u5B58\u6B64\u53D8\u66F4",
+		  "proxy.confirm.placeholder": "\u5F53\u524D\u5BC6\u7801",
+		  "proxy.confirm.saving": "\u6B63\u5728\u4FDD\u5B58...",
+		  "proxy.save": "\u4FDD\u5B58",
+		  "proxy.reset": "\u6062\u590D\u4E3A\u90E8\u7F72\u914D\u7F6E",
+		  "proxy.saved": "\u5DF2\u4FDD\u5B58\uFF1A\u65B0\u7684\u53D7\u4FE1\u4EE3\u7406\u89C4\u5219\u5DF2\u751F\u6548\uFF08\u65E0\u9700\u91CD\u542F\uFF09",
+		  "proxy.saved.reset": "\u5DF2\u6062\u590D\uFF1A\u5F53\u524D\u4F7F\u7528\u90E8\u7F72\u914D\u7F6E\u7684\u53D7\u4FE1\u4EE3\u7406\u89C4\u5219",
+		  "proxy.failed.bad-payload": "\u8BF7\u6C42\u53C2\u6570\u65E0\u6548",
+		  "proxy.failed.invalid-rule": "\u89C4\u5219\u65E0\u6548\uFF1A\u53EA\u652F\u6301 IPv4/IPv6 \u5730\u5740\u3001CIDR\uFF08\u5982 172.20.0.0/16\uFF09\u4E0E loopback",
+		  "proxy.failed.invalid-password": "\u5F53\u524D\u5BC6\u7801\u4E0D\u6B63\u786E",
+		  "proxy.failed.rate-limited": "\u64CD\u4F5C\u8FC7\u4E8E\u9891\u7E41\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5",
+		  "proxy.failed.too-many-attempts": "\u5BC6\u7801\u9519\u8BEF\u6B21\u6570\u8FC7\u591A\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5",
+		  "proxy.failed.storage-unavailable": "\u5F53\u524D\u90E8\u7F72\u4E0D\u652F\u6301\u9762\u677F\u4FEE\u6539\uFF08\u51ED\u636E\u8BB0\u5F55\u670D\u52A1\u4E0D\u53EF\u7528\uFF09",
+		  "proxy.failed.storage-failed": "\u4FDD\u5B58\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5",
+		  "proxy.failed.network": "\u7F51\u7EDC\u9519\u8BEF\uFF0C\u672A\u4FDD\u5B58",
+		  "proxy.failed.onboarding": "\u8BF7\u5148\u5B8C\u6210\u5F15\u5BFC\u6D41\u7A0B\uFF08\u8BBE\u7F6E\u65B0\u5BC6\u7801\uFF09\u540E\u518D\u4FEE\u6539\u6B64\u8BBE\u7F6E",
 		  "about.title": "\u5173\u4E8E",
 		  "about.version": "\u5F53\u524D\u7248\u672C",
 		  "about.unknown": "\u672A\u77E5",
@@ -385,6 +413,34 @@ window.__ModuleLoader__.load({
 		  "persist.failed.storage-failed": "Save failed \u2014 retry later",
 		  "persist.failed.network": "Network error \u2014 not saved",
 		  "persist.failed.onboarding": "Finish onboarding (set your own password) before changing this setting",
+		  "proxy.title": "Source IP & reverse proxies",
+		  "proxy.pill.on": "On",
+		  "proxy.pill.off": "Off",
+		  "proxy.desc": "The gateway reads the source IP used by the audit log, the per-address lockout and OTP rate limiting. Behind a reverse proxy it trusts the proxy-forwarded x-forwarded-for / x-real-ip (first untrusted hop from the right) ONLY when the direct socket peer matches a rule below; otherwise the socket peer is used.",
+		  "proxy.risk": "A forwarding header is client-controlled and may only be trusted when the peer sending it cannot be forged. Add only the addresses/ranges that actually run your reverse proxy (e.g. 172.20.0.0/16); adding an address an attacker can connect from re-opens source spoofing and lockout bypass. Rules accept IPv4/IPv6 addresses, CIDR ranges and the loopback shorthand; an empty list trusts no forwarding header (the default behaviour).",
+		  "proxy.source.panel": "Source: panel setting (persisted, takes precedence over the deployment config)",
+		  "proxy.source.deployment": "Source: deployment config trustedProxies",
+		  "proxy.rules.none": "(empty \u2014 no forwarding header is trusted)",
+		  "proxy.rules.label": "Trusted proxy rules (one per line)",
+		  "proxy.rules.placeholder": "172.20.0.0/16\n127.0.0.1\nloopback",
+		  "proxy.peer": "Socket peer of this connection: {peer}",
+		  "proxy.peer.add": "Add to list",
+		  "proxy.confirm.label": "Enter the current login password to save this change",
+		  "proxy.confirm.placeholder": "Current password",
+		  "proxy.confirm.saving": "Saving...",
+		  "proxy.save": "Save",
+		  "proxy.reset": "Restore deployment config",
+		  "proxy.saved": "Saved \u2014 the new trusted-proxy rules are live (no restart needed)",
+		  "proxy.saved.reset": "Restored \u2014 the deployment trustedProxies rules are in effect",
+		  "proxy.failed.bad-payload": "Invalid request payload",
+		  "proxy.failed.invalid-rule": "Invalid rule: IPv4/IPv6 addresses, CIDR (e.g. 172.20.0.0/16) and loopback only",
+		  "proxy.failed.invalid-password": "The current password is incorrect",
+		  "proxy.failed.rate-limited": "Too many attempts \u2014 try again later",
+		  "proxy.failed.too-many-attempts": "Too many wrong passwords \u2014 try again later",
+		  "proxy.failed.storage-unavailable": "This deployment cannot store panel changes (credential-record service unavailable)",
+		  "proxy.failed.storage-failed": "Save failed \u2014 retry later",
+		  "proxy.failed.network": "Network error \u2014 not saved",
+		  "proxy.failed.onboarding": "Finish onboarding (set your own password) before changing this setting",
 		  "about.title": "About",
 		  "about.version": "Current version",
 		  "about.unknown": "unknown",
@@ -1251,9 +1307,127 @@ window.__ModuleLoader__.load({
 		  ] });
 		}
 
+		// client/src/proxy-trust-card.jsx
+		var import_jsx_runtime9 = require("react/jsx-runtime");
+		function RuleChip({ rule }) {
+		  return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { style: {
+		    display: "inline-flex",
+		    alignItems: "center",
+		    height: "22px",
+		    padding: "0 8px",
+		    borderRadius: "6px",
+		    background: T.hover,
+		    color: T.textPrimary,
+		    fontSize: "12px",
+		    lineHeight: "18px",
+		    fontFamily: "ui-monospace, monospace"
+		  }, children: rule });
+		}
+		function ProxyTrustCard({
+		  t,
+		  rules,
+		  source,
+		  peer,
+		  draft,
+		  password,
+		  saving,
+		  hint,
+		  onDraftChange,
+		  onPasswordChange,
+		  onAddPeer,
+		  onSave,
+		  onReset
+		}) {
+		  const dirty = draft !== rules.join("\n");
+		  return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { style: CARD, children: [
+		    /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { style: CARD_HEAD, children: [
+		      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Icon, { name: "shield", size: 16, color: T.textSecondary }),
+		      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { style: CARD_TITLE, children: t("proxy.title") }),
+		      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Pill, { tone: rules.length > 0 ? "success" : "neutral", children: rules.length > 0 ? t("proxy.pill.on") : t("proxy.pill.off") })
+		    ] }),
+		    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { style: DESC, children: t("proxy.desc") }),
+		    /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { style: CALLOUT, children: [
+		      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Icon, { name: "alert", size: 16, color: T.danger, style: { marginTop: "2px" } }),
+		      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { style: { ...DESC_FLUSH, color: T.textSecondary }, children: t("proxy.risk") })
+		    ] }),
+		    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { style: { ...META_ROW, marginTop: "10px" }, children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { children: source === "panel" ? t("proxy.source.panel") : t("proxy.source.deployment") }) }),
+		    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { style: { display: "flex", flexWrap: "wrap", gap: "6px", marginTop: "8px" }, children: rules.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { style: { fontSize: "12px", lineHeight: "18px", color: T.textTertiary }, children: t("proxy.rules.none") }) : rules.map((rule) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(RuleChip, { rule }, rule)) }),
+		    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { style: DIVIDER }),
+		    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { style: FIELD_LABEL, children: t("proxy.rules.label") }),
+		    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+		      "textarea",
+		      {
+		        value: draft,
+		        disabled: saving,
+		        rows: 3,
+		        spellCheck: false,
+		        "aria-label": t("proxy.rules.label"),
+		        placeholder: t("proxy.rules.placeholder"),
+		        onChange: (e) => onDraftChange(e.currentTarget.value),
+		        style: {
+		          ...INPUT,
+		          height: "auto",
+		          minHeight: "66px",
+		          padding: "8px 12px",
+		          resize: "vertical",
+		          fontFamily: "ui-monospace, monospace",
+		          fontSize: "12px",
+		          lineHeight: "18px"
+		        },
+		        ...focusProps
+		      }
+		    ),
+		    peer !== null && /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { style: { ...ROW, marginTop: "8px", alignItems: "center", flexWrap: "wrap" }, children: [
+		      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { style: { fontSize: "12px", lineHeight: "18px", color: T.textSecondary }, children: t("proxy.peer", { peer }) }),
+		      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Button, { variant: "outline", disabled: saving, onClick: onAddPeer, children: t("proxy.peer.add") })
+		    ] }),
+		    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { style: { ...ROW, marginTop: "10px" }, children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+		      "input",
+		      {
+		        type: "password",
+		        value: password,
+		        disabled: saving,
+		        autoComplete: "current-password",
+		        "aria-label": t("proxy.confirm.label"),
+		        placeholder: t("proxy.confirm.placeholder"),
+		        onChange: (e) => onPasswordChange(e.currentTarget.value),
+		        style: INPUT,
+		        ...focusProps
+		      }
+		    ) }),
+		    /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { style: { ...ROW, marginTop: "10px" }, children: [
+		      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Button, { disabled: saving || password.length === 0 || !dirty, onClick: onSave, children: saving ? t("proxy.confirm.saving") : t("proxy.save") }),
+		      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+		        Button,
+		        {
+		          variant: "outline",
+		          disabled: saving || source !== "panel" || password.length === 0,
+		          onClick: onReset,
+		          children: t("proxy.reset")
+		        }
+		      )
+		    ] }),
+		    hint !== null && // A live region: a save result (or a refusal) must reach a screen
+		    // reader, not just the eye — the colour alone carries no meaning.
+		    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+		      "p",
+		      {
+		        role: "status",
+		        "aria-live": "polite",
+		        style: {
+		          ...DESC_FLUSH,
+		          marginTop: "10px",
+		          color: hint.tone === "warn" ? T.danger : T.textSecondary
+		        },
+		        children: hint.text
+		      }
+		    )
+		  ] });
+		}
+
 		// client/src/session-persistence-dialog.jsx
 		var import_react2 = require("react");
-		var import_jsx_runtime9 = require("react/jsx-runtime");
+		var import_jsx_runtime10 = require("react/jsx-runtime");
 		function SessionPersistenceDialog({
 		  t,
 		  target,
@@ -1305,7 +1479,7 @@ window.__ModuleLoader__.load({
 		    return () => document.removeEventListener("keydown", onKey, true);
 		  }, [onCancel, saving]);
 		  const titleId = "dsh-auth-gateway-persist-dialog-title";
-		  return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
+		  return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(
 		    "div",
 		    {
 		      role: "presentation",
@@ -1320,8 +1494,8 @@ window.__ModuleLoader__.load({
 		      },
 		      onClick: saving ? void 0 : onCancel,
 		      children: [
-		        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { style: { position: "absolute", inset: 0, background: T.mask1, backdropFilter: T.maskBlur } }),
-		        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
+		        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { style: { position: "absolute", inset: 0, background: T.mask1, backdropFilter: T.maskBlur } }),
+		        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(
 		          "div",
 		          {
 		            ref: panelRef,
@@ -1341,9 +1515,9 @@ window.__ModuleLoader__.load({
 		            },
 		            onClick: (event) => event.stopPropagation(),
 		            children: [
-		              /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", padding: "20px 24px 4px" }, children: [
-		                /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("h3", { id: titleId, style: { margin: 0, fontSize: "16px", lineHeight: "24px", fontWeight: 500, color: T.textPrimary }, children: target ? t("persist.dialog.onTitle") : t("persist.dialog.offTitle") }),
-		                /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+		              /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", padding: "20px 24px 4px" }, children: [
+		                /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("h3", { id: titleId, style: { margin: 0, fontSize: "16px", lineHeight: "24px", fontWeight: 500, color: T.textPrimary }, children: target ? t("persist.dialog.onTitle") : t("persist.dialog.offTitle") }),
+		                /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
 		                  Button,
 		                  {
 		                    variant: "ghost",
@@ -1354,10 +1528,10 @@ window.__ModuleLoader__.load({
 		                  }
 		                )
 		              ] }),
-		              /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { style: { padding: "0 24px" }, children: [
-		                /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { style: { ...DESC, margin: "8px 0 16px" }, children: target ? t("persist.dialog.onBody") : t("persist.dialog.offBody") }),
-		                /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("label", { htmlFor: "dsh-auth-gateway-persist-dialog-password", style: FIELD_LABEL, children: t("persist.confirm.label") }),
-		                /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+		              /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { style: { padding: "0 24px" }, children: [
+		                /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { style: { ...DESC, margin: "8px 0 16px" }, children: target ? t("persist.dialog.onBody") : t("persist.dialog.offBody") }),
+		                /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("label", { htmlFor: "dsh-auth-gateway-persist-dialog-password", style: FIELD_LABEL, children: t("persist.confirm.label") }),
+		                /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
 		                  "input",
 		                  {
 		                    id: "dsh-auth-gateway-persist-dialog-password",
@@ -1374,7 +1548,7 @@ window.__ModuleLoader__.load({
 		                    }
 		                  }
 		                ),
-		                hint !== null && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+		                hint !== null && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
 		                  "p",
 		                  {
 		                    role: "status",
@@ -1389,9 +1563,9 @@ window.__ModuleLoader__.load({
 		                  }
 		                )
 		              ] }),
-		              /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { style: { display: "flex", justifyContent: "flex-end", gap: "8px", padding: "0 24px 24px", marginTop: "20px" }, children: [
-		                /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Button, { variant: "outline", onClick: onCancel, disabled: saving, children: t("dialog.cancel") }),
-		                /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Button, { variant: "primary", onClick: onConfirm, disabled: saving || password.length === 0, children: saving ? t("persist.confirm.saving") : target ? t("persist.dialog.confirmOn") : t("persist.dialog.confirmOff") })
+		              /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { style: { display: "flex", justifyContent: "flex-end", gap: "8px", padding: "0 24px 24px", marginTop: "20px" }, children: [
+		                /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Button, { variant: "outline", onClick: onCancel, disabled: saving, children: t("dialog.cancel") }),
+		                /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Button, { variant: "primary", onClick: onConfirm, disabled: saving || password.length === 0, children: saving ? t("persist.confirm.saving") : target ? t("persist.dialog.confirmOn") : t("persist.dialog.confirmOff") })
 		              ] })
 		            ]
 		          }
@@ -1402,24 +1576,24 @@ window.__ModuleLoader__.load({
 		}
 
 		// client/src/about-card.jsx
-		var import_jsx_runtime10 = require("react/jsx-runtime");
+		var import_jsx_runtime11 = require("react/jsx-runtime");
 		function AboutCard({ t, versionInfo, notice, checkingUpdate, onCheck }) {
-		  return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { style: CARD, children: [
-		    /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { style: CARD_HEAD, children: [
-		      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Icon, { name: "info", size: 16, color: T.textSecondary }),
-		      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { style: CARD_TITLE, children: t("about.title") })
+		  return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { style: CARD, children: [
+		    /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { style: CARD_HEAD, children: [
+		      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Icon, { name: "info", size: 16, color: T.textSecondary }),
+		      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { style: CARD_TITLE, children: t("about.title") })
 		    ] }),
-		    versionInfo === null ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { style: DESC_FLUSH, children: t("about.checking") }) : /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(import_jsx_runtime10.Fragment, { children: [
-		      /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { style: { display: "flex", flexWrap: "wrap", gap: "6px 20px", fontSize: "13px", lineHeight: "20px" }, children: [
-		        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("span", { style: { color: T.textSecondary }, children: [
+		    versionInfo === null ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { style: DESC_FLUSH, children: t("about.checking") }) : /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(import_jsx_runtime11.Fragment, { children: [
+		      /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { style: { display: "flex", flexWrap: "wrap", gap: "6px 20px", fontSize: "13px", lineHeight: "20px" }, children: [
+		        /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("span", { style: { color: T.textSecondary }, children: [
 		          t("about.version"),
 		          " ",
-		          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { style: { color: T.textPrimary, fontFamily: T.fontCode }, children: versionInfo.version === "" ? t("about.unknown") : "v" + versionInfo.version })
+		          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { style: { color: T.textPrimary, fontFamily: T.fontCode }, children: versionInfo.version === "" ? t("about.unknown") : "v" + versionInfo.version })
 		        ] }),
-		        versionInfo.repository !== "" && /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("span", { style: { color: T.textSecondary }, children: [
+		        versionInfo.repository !== "" && /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("span", { style: { color: T.textSecondary }, children: [
 		          t("about.repository"),
 		          " ",
-		          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+		          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
 		            "a",
 		            {
 		              href: versionInfo.repository,
@@ -1431,9 +1605,9 @@ window.__ModuleLoader__.load({
 		          )
 		        ] })
 		      ] }),
-		      /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { style: { marginTop: "12px", display: "flex", alignItems: "center", flexWrap: "wrap", gap: "12px" }, children: [
-		        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Button, { variant: "outline", onClick: onCheck, disabled: checkingUpdate, children: checkingUpdate ? t("about.checking") : t("about.check") }),
-		        !checkingUpdate && notice !== null && (notice.tone === "banner" ? /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { style: {
+		      /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { style: { marginTop: "12px", display: "flex", alignItems: "center", flexWrap: "wrap", gap: "12px" }, children: [
+		        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Button, { variant: "outline", onClick: onCheck, disabled: checkingUpdate, children: checkingUpdate ? t("about.checking") : t("about.check") }),
+		        !checkingUpdate && notice !== null && (notice.tone === "banner" ? /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { style: {
 		          padding: "10px 14px",
 		          borderRadius: "10px",
 		          fontSize: "13px",
@@ -1442,9 +1616,9 @@ window.__ModuleLoader__.load({
 		          color: T.success
 		        }, children: [
 		          notice.text,
-		          notice.href !== "" && /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(import_jsx_runtime10.Fragment, { children: [
+		          notice.href !== "" && /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(import_jsx_runtime11.Fragment, { children: [
 		            " ",
-		            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+		            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
 		              "a",
 		              {
 		                href: notice.href,
@@ -1455,14 +1629,14 @@ window.__ModuleLoader__.load({
 		              }
 		            )
 		          ] })
-		        ] }) : /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { style: DESC_FLUSH, children: notice.text }))
+		        ] }) : /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { style: DESC_FLUSH, children: notice.text }))
 		      ] })
 		    ] })
 		  ] });
 		}
 
 		// client/src/otp-setup-dialog.jsx
-		var import_jsx_runtime11 = require("react/jsx-runtime");
+		var import_jsx_runtime12 = require("react/jsx-runtime");
 		function OtpSetupDialog({
 		  t,
 		  digits,
@@ -1477,7 +1651,7 @@ window.__ModuleLoader__.load({
 		  onVerify,
 		  onDone
 		}) {
-		  return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { style: {
+		  return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { style: {
 		    position: "fixed",
 		    inset: 0,
 		    zIndex: 1e3,
@@ -1488,8 +1662,8 @@ window.__ModuleLoader__.load({
 		    // After a successful setup the dialog holds the one-time backup
 		    // codes; the mask must not dismiss it (see the container's close handler).
 		  }, onClick: setupDone ? void 0 : onClose, children: [
-		    /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { style: { position: "absolute", inset: 0, background: T.mask1, backdropFilter: T.maskBlur } }),
-		    /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { style: {
+		    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { style: { position: "absolute", inset: 0, background: T.mask1, backdropFilter: T.maskBlur } }),
+		    /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { style: {
 		      position: "relative",
 		      boxSizing: "border-box",
 		      background: T.bg2,
@@ -1500,12 +1674,12 @@ window.__ModuleLoader__.load({
 		      maxHeight: "calc(100vh - 48px)",
 		      overflow: "auto"
 		    }, onClick: (e) => e.stopPropagation(), children: [
-		      /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", padding: "20px 24px 4px" }, children: [
-		        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("h3", { style: { margin: 0, fontSize: "16px", lineHeight: "24px", fontWeight: 500, color: T.textPrimary }, children: t("dialog.title") }),
-		        !setupDone && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Button, { variant: "ghost", onClick: onClose, style: { height: "28px", width: "28px", padding: 0, borderRadius: "8px" }, children: "\u2715" })
+		      /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", padding: "20px 24px 4px" }, children: [
+		        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("h3", { style: { margin: 0, fontSize: "16px", lineHeight: "24px", fontWeight: 500, color: T.textPrimary }, children: t("dialog.title") }),
+		        !setupDone && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Button, { variant: "ghost", onClick: onClose, style: { height: "28px", width: "28px", padding: 0, borderRadius: "8px" }, children: "\u2715" })
 		      ] }),
-		      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { style: { padding: "0 24px" }, children: setupDone ? /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(import_jsx_runtime11.Fragment, { children: [
-		        /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { style: {
+		      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { style: { padding: "0 24px" }, children: setupDone ? /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(import_jsx_runtime12.Fragment, { children: [
+		        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { style: {
 		          margin: "8px 0 16px",
 		          padding: "10px 12px",
 		          borderRadius: "10px",
@@ -1519,9 +1693,9 @@ window.__ModuleLoader__.load({
 		          " \u2014 ",
 		          t("dialog.enabledDesc")
 		        ] }),
-		        /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { style: BLOCK_16, children: [
-		          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { style: FIELD_LABEL, children: t("dialog.backupCodesTitle") }),
-		          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { style: {
+		        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { style: BLOCK_16, children: [
+		          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { style: FIELD_LABEL, children: t("dialog.backupCodesTitle") }),
+		          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { style: {
 		            padding: "8px 12px",
 		            background: T.bg1,
 		            border: `1px solid ${T.border}`,
@@ -1532,12 +1706,12 @@ window.__ModuleLoader__.load({
 		            color: T.textPrimary
 		          }, children: backupCodes.join("\n") })
 		        ] })
-		      ] }) : /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(import_jsx_runtime11.Fragment, { children: [
-		        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { style: { margin: "8px 0 16px", fontSize: "13px", lineHeight: "20px", color: T.textSecondary }, children: t("dialog.desc") }),
-		        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { style: { textAlign: "center", margin: "16px 0" }, children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("img", { src: qrData.svgUrl, alt: "OTP QR Code", style: { border: `1px solid ${T.border}`, borderRadius: "8px", width: "200px", height: "200px" } }) }),
-		        /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { style: BLOCK_16, children: [
-		          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { style: FIELD_LABEL, children: t("dialog.secret") }),
-		          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { style: {
+		      ] }) : /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(import_jsx_runtime12.Fragment, { children: [
+		        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { style: { margin: "8px 0 16px", fontSize: "13px", lineHeight: "20px", color: T.textSecondary }, children: t("dialog.desc") }),
+		        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { style: { textAlign: "center", margin: "16px 0" }, children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("img", { src: qrData.svgUrl, alt: "OTP QR Code", style: { border: `1px solid ${T.border}`, borderRadius: "8px", width: "200px", height: "200px" } }) }),
+		        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { style: BLOCK_16, children: [
+		          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { style: FIELD_LABEL, children: t("dialog.secret") }),
+		          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { style: {
 		            padding: "8px 12px",
 		            background: T.bg1,
 		            border: `1px solid ${T.border}`,
@@ -1549,9 +1723,9 @@ window.__ModuleLoader__.load({
 		            wordBreak: "break-all"
 		          }, children: qrData.secret })
 		        ] }),
-		        /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { style: BLOCK_16, children: [
-		          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { style: FIELD_LABEL, children: t("dialog.code") }),
-		          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+		        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { style: BLOCK_16, children: [
+		          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { style: FIELD_LABEL, children: t("dialog.code") }),
+		          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
 		            "input",
 		            {
 		              type: "text",
@@ -1567,20 +1741,20 @@ window.__ModuleLoader__.load({
 		            }
 		          )
 		        ] }),
-		        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(StatusBanner, { status, compact: true })
+		        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(StatusBanner, { status, compact: true })
 		      ] }) }),
-		      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { style: { display: "flex", justifyContent: "flex-end", gap: "8px", padding: "0 24px 24px", marginTop: "20px" }, children: setupDone ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Button, { variant: "primary", onClick: onDone, children: t("dialog.doneBtn") }) : /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(import_jsx_runtime11.Fragment, { children: [
-		        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Button, { variant: "outline", onClick: onClose, children: t("dialog.cancel") }),
-		        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Button, { variant: "primary", onClick: onVerify, disabled: verifyingOtp, children: verifyingOtp ? t("dialog.verifying") : t("dialog.verify") })
+		      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { style: { display: "flex", justifyContent: "flex-end", gap: "8px", padding: "0 24px 24px", marginTop: "20px" }, children: setupDone ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Button, { variant: "primary", onClick: onDone, children: t("dialog.doneBtn") }) : /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(import_jsx_runtime12.Fragment, { children: [
+		        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Button, { variant: "outline", onClick: onClose, children: t("dialog.cancel") }),
+		        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Button, { variant: "primary", onClick: onVerify, disabled: verifyingOtp, children: verifyingOtp ? t("dialog.verifying") : t("dialog.verify") })
 		      ] }) })
 		    ] })
 		  ] });
 		}
 
 		// client/src/section-icon.jsx
-		var import_jsx_runtime12 = require("react/jsx-runtime");
+		var import_jsx_runtime13 = require("react/jsx-runtime");
 		function SectionIcon({ size = 16, active = false }) {
-		  return /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+		  return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
 		    Icon,
 		    {
 		      name: "lock",
@@ -1591,7 +1765,7 @@ window.__ModuleLoader__.load({
 		}
 
 		// client/src/index.jsx
-		var import_jsx_runtime13 = require("react/jsx-runtime");
+		var import_jsx_runtime14 = require("react/jsx-runtime");
 		var COOKIE_SECURE_FAILURE_CODES = {
 		  "invalid-mode": "invalid-mode",
 		  "force-secure-requires-tls": "force-secure-requires-tls",
@@ -1612,6 +1786,16 @@ window.__ModuleLoader__.load({
 		};
 		var PERSIST_FAILURE_CODES = {
 		  "bad-payload": "bad-payload",
+		  "invalid-password": "invalid-password",
+		  "rate-limited": "rate-limited",
+		  "too-many-attempts": "too-many-attempts",
+		  "storage-unavailable": "storage-unavailable",
+		  "storage-failed": "storage-failed",
+		  "onboarding-required": "onboarding"
+		};
+		var PROXY_FAILURE_CODES = {
+		  "bad-payload": "bad-payload",
+		  "invalid-rule": "invalid-rule",
 		  "invalid-password": "invalid-password",
 		  "rate-limited": "rate-limited",
 		  "too-many-attempts": "too-many-attempts",
@@ -1646,6 +1830,13 @@ window.__ModuleLoader__.load({
 		  const [persistPassword, setPersistPassword] = (0, import_react3.useState)("");
 		  const [persistSaving, setPersistSaving] = (0, import_react3.useState)(false);
 		  const [persistHint, setPersistHint] = (0, import_react3.useState)(null);
+		  const [proxyRules, setProxyRules] = (0, import_react3.useState)([]);
+		  const [proxySource, setProxySource] = (0, import_react3.useState)("deployment");
+		  const [proxyPeer, setProxyPeer] = (0, import_react3.useState)(null);
+		  const [proxyDraft, setProxyDraft] = (0, import_react3.useState)("");
+		  const [proxyPassword, setProxyPassword] = (0, import_react3.useState)("");
+		  const [proxySaving, setProxySaving] = (0, import_react3.useState)(false);
+		  const [proxyHint, setProxyHint] = (0, import_react3.useState)(null);
 		  const [signOutFailed, setSignOutFailed] = (0, import_react3.useState)(false);
 		  const normalizeMode = (v) => v === true || v === false ? v : "auto";
 		  const [isHttps] = (0, import_react3.useState)(() => typeof window !== "undefined" && window.location.protocol === "https:");
@@ -1840,6 +2031,13 @@ window.__ModuleLoader__.load({
 		        setPersistTarget(null);
 		        setPersistPassword("");
 		        setPersistHint(null);
+		        const proxyList = Array.isArray(cfg.trustedProxies) ? cfg.trustedProxies.filter((rule) => typeof rule === "string") : [];
+		        setProxyRules(proxyList);
+		        setProxySource(cfg.trustedProxiesSource === "panel" ? "panel" : "deployment");
+		        setProxyPeer(typeof cfg.trustedProxiesPeer === "string" ? cfg.trustedProxiesPeer : null);
+		        setProxyDraft(proxyList.join("\n"));
+		        setProxyPassword("");
+		        setProxyHint(null);
 		      } else {
 		        setStatus({
 		          type: "error",
@@ -1887,6 +2085,58 @@ window.__ModuleLoader__.load({
 		      setPersistHint({ tone: "warn", text: t("persist.failed.network") });
 		    } finally {
 		      setPersistSaving(false);
+		    }
+		  }
+		  function proxyDraftRules() {
+		    return proxyDraft.split("\n").map((line) => line.trim()).filter((line) => line !== "");
+		  }
+		  function addProxyPeer() {
+		    if (proxyPeer === null) return;
+		    const rules = proxyDraftRules();
+		    if (!rules.includes(proxyPeer)) setProxyDraft([...rules, proxyPeer].join("\n"));
+		    if (proxyHint !== null) setProxyHint(null);
+		  }
+		  function adoptProxyTrust(data) {
+		    const rules = Array.isArray(data.trustedProxies) ? data.trustedProxies.filter((rule) => typeof rule === "string") : [];
+		    const fromPanel = data.trustedProxiesSource === "panel";
+		    setProxyRules(rules);
+		    setProxySource(fromPanel ? "panel" : "deployment");
+		    setProxyDraft(rules.join("\n"));
+		    setProxyPassword("");
+		    setProxyHint({ tone: "success", text: t(fromPanel ? "proxy.saved" : "proxy.saved.reset") });
+		  }
+		  async function saveProxyTrust() {
+		    if (proxySaving || proxyPassword.length === 0) return;
+		    setProxySaving(true);
+		    setProxyHint(null);
+		    try {
+		      const data = await api.setTrustedProxies(proxyDraftRules(), proxyPassword);
+		      if (data?.ok === true) adoptProxyTrust(data);
+		      else {
+		        const code = PROXY_FAILURE_CODES[data?.error] ?? "network";
+		        setProxyHint({ tone: "warn", text: t(`proxy.failed.${code}`) });
+		      }
+		    } catch {
+		      setProxyHint({ tone: "warn", text: t("proxy.failed.network") });
+		    } finally {
+		      setProxySaving(false);
+		    }
+		  }
+		  async function resetProxyTrust() {
+		    if (proxySaving || proxyPassword.length === 0) return;
+		    setProxySaving(true);
+		    setProxyHint(null);
+		    try {
+		      const data = await api.resetTrustedProxies(proxyPassword);
+		      if (data?.ok === true) adoptProxyTrust(data);
+		      else {
+		        const code = PROXY_FAILURE_CODES[data?.error] ?? "network";
+		        setProxyHint({ tone: "warn", text: t(`proxy.failed.${code}`) });
+		      }
+		    } catch {
+		      setProxyHint({ tone: "warn", text: t("proxy.failed.network") });
+		    } finally {
+		      setProxySaving(false);
 		    }
 		  }
 		  async function enableOTP() {
@@ -2021,13 +2271,13 @@ window.__ModuleLoader__.load({
 		    }
 		  }
 		  if (loading) {
-		    return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { style: { padding: "24px 0", fontSize: "13px", lineHeight: "20px", color: T.textSecondary }, children: t("loading") });
+		    return /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { style: { padding: "24px 0", fontSize: "13px", lineHeight: "20px", color: T.textSecondary }, children: t("loading") });
 		  }
 		  if (signOutFailed) {
-		    return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { style: { paddingTop: "4px" }, children: [
-		      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("h3", { style: { ...TYPE.heading, margin: "0 0 8px" }, children: t("signout.failed.title") }),
-		      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { style: { ...DESC, margin: "0 0 16px" }, children: t("signout.failed.body") }),
-		      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Button, { variant: "primary", onClick: () => {
+		    return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { style: { paddingTop: "4px" }, children: [
+		      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("h3", { style: { ...TYPE.heading, margin: "0 0 8px" }, children: t("signout.failed.title") }),
+		      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("p", { style: { ...DESC, margin: "0 0 16px" }, children: t("signout.failed.body") }),
+		      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Button, { variant: "primary", onClick: () => {
 		        location.href = BASE + "/login";
 		      }, children: t("signout.failed.action") })
 		    ] });
@@ -2035,9 +2285,9 @@ window.__ModuleLoader__.load({
 		  const notice = updateNotice(versionInfo?.update, t, versionInfo?.repository ?? "");
 		  const secureState = cookieSecureState(cookieSecure, isHttps ? "https:" : "http:");
 		  const secureEffective = cookieSecureEffective(secureState);
-		  return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(import_jsx_runtime13.Fragment, { children: [
-		    /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { style: { paddingTop: "4px" }, children: [
-		      /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("h3", { style: {
+		  return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(import_jsx_runtime14.Fragment, { children: [
+		    /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { style: { paddingTop: "4px" }, children: [
+		      /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("h3", { style: {
 		        ...TYPE.heading,
 		        margin: "0 0 4px",
 		        display: "flex",
@@ -2045,7 +2295,7 @@ window.__ModuleLoader__.load({
 		        gap: "8px"
 		      }, children: [
 		        t("nav"),
-		        versionInfo !== null && versionInfo.version !== "" && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("span", { style: {
+		        versionInfo !== null && versionInfo.version !== "" && /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("span", { style: {
 		          fontSize: "12px",
 		          lineHeight: "18px",
 		          padding: "0 8px",
@@ -2058,8 +2308,8 @@ window.__ModuleLoader__.load({
 		          versionInfo.version
 		        ] })
 		      ] }),
-		      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { style: { ...DESC, margin: "0 0 16px" }, children: t("header.desc") }),
-		      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+		      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("p", { style: { ...DESC, margin: "0 0 16px" }, children: t("header.desc") }),
+		      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
 		        OtpCard,
 		        {
 		          t,
@@ -2079,14 +2329,14 @@ window.__ModuleLoader__.load({
 		          }
 		        }
 		      ),
-		      /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { style: {
+		      /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { style: {
 		        display: "flex",
 		        gap: "12px",
 		        flexWrap: "wrap",
 		        alignItems: "stretch",
 		        marginBottom: "12px"
 		      }, children: [
-		        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+		        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
 		          PasswordCard,
 		          {
 		            t,
@@ -2108,9 +2358,9 @@ window.__ModuleLoader__.load({
 		            onSubmit: changePassword
 		          }
 		        ),
-		        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(SessionCard, { t, onLogout: logout })
+		        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(SessionCard, { t, onLogout: logout })
 		      ] }),
-		      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+		      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
 		        CookieSecureCard,
 		        {
 		          t,
@@ -2129,7 +2379,7 @@ window.__ModuleLoader__.load({
 		          onReset: resetCookieSecure
 		        }
 		      ),
-		      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+		      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
 		        CookieNameCard,
 		        {
 		          t,
@@ -2147,7 +2397,7 @@ window.__ModuleLoader__.load({
 		          onReset: () => requestCookieNameChange(true)
 		        }
 		      ),
-		      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+		      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
 		        SessionPersistenceCard,
 		        {
 		          t,
@@ -2158,7 +2408,31 @@ window.__ModuleLoader__.load({
 		          onToggle: togglePersistence
 		        }
 		      ),
-		      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+		      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
+		        ProxyTrustCard,
+		        {
+		          t,
+		          rules: proxyRules,
+		          source: proxySource,
+		          peer: proxyPeer,
+		          draft: proxyDraft,
+		          password: proxyPassword,
+		          saving: proxySaving,
+		          hint: proxyHint,
+		          onDraftChange: (value) => {
+		            setProxyDraft(value);
+		            if (proxyHint !== null) setProxyHint(null);
+		          },
+		          onPasswordChange: (value) => {
+		            setProxyPassword(value);
+		            if (proxyHint !== null) setProxyHint(null);
+		          },
+		          onAddPeer: addProxyPeer,
+		          onSave: saveProxyTrust,
+		          onReset: resetProxyTrust
+		        }
+		      ),
+		      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
 		        AboutCard,
 		        {
 		          t,
@@ -2168,9 +2442,9 @@ window.__ModuleLoader__.load({
 		          onCheck: checkForUpdates
 		        }
 		      ),
-		      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(StatusBanner, { status })
+		      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(StatusBanner, { status })
 		    ] }),
-		    persistTarget !== null && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+		    persistTarget !== null && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
 		      SessionPersistenceDialog,
 		      {
 		        t,
@@ -2183,7 +2457,7 @@ window.__ModuleLoader__.load({
 		        onCancel: cancelPersistence
 		      }
 		    ),
-		    cookieNameDialog !== null && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+		    cookieNameDialog !== null && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
 		      CookieNameDialog,
 		      {
 		        t,
@@ -2196,7 +2470,7 @@ window.__ModuleLoader__.load({
 		        onCancel: cancelCookieNameChange
 		      }
 		    ),
-		    showQRModal && qrData && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+		    showQRModal && qrData && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
 		      OtpSetupDialog,
 		      {
 		        t,
@@ -2290,6 +2564,16 @@ window.__ModuleLoader__.load({
 		      headers: { "content-type": "application/json" },
 		      body: JSON.stringify({ enabled, password })
 		    })).json(),
+		    setTrustedProxies: async (proxies, password) => (await fetch(BASE + "/login-api/trusted-proxies", {
+		      method: "POST",
+		      headers: { "content-type": "application/json" },
+		      body: JSON.stringify({ proxies, password })
+		    })).json(),
+		    resetTrustedProxies: async (password) => (await fetch(BASE + "/login-api/trusted-proxies", {
+		      method: "POST",
+		      headers: { "content-type": "application/json" },
+		      body: JSON.stringify({ reset: true, password })
+		    })).json(),
 		    logout: async () => (await fetch(BASE + "/login/logout", { method: "POST" })).json()
 		  };
 		  const injected = () => ({ api });
@@ -2310,9 +2594,9 @@ window.__ModuleLoader__.load({
 		    const pkg = subject?.kind === "bundle" || subject?.kind === "row" ? subject.pkg : void 0;
 		    if (pkg?.name !== "dsh-auth-gateway") return null;
 		    const tr = seatT ?? t;
-		    return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("section", { style: { marginTop: "12px" }, children: [
-		      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { style: CARD_TITLE, children: tr("detail.guide.title") }),
-		      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { style: { ...DESC, margin: "4px 0 0" }, children: tr("detail.guide.body") })
+		    return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("section", { style: { marginTop: "12px" }, children: [
+		      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { style: CARD_TITLE, children: tr("detail.guide.title") }),
+		      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("p", { style: { ...DESC, margin: "4px 0 0" }, children: tr("detail.guide.body") })
 		    ] });
 		  };
 		  ctx.slots.inject("plugins.detail.section", () => ctx.slots.register({

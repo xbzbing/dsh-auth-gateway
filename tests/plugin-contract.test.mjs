@@ -121,15 +121,16 @@ test('LAN trust prefers the Cordis service host and captures connection without 
   const originalProvide = registry.provide
   const connection = { isLoopback: false }
   const other = { kind: 'other' }
+  const otherCheck = () => true
   let reflectReads = 0
-  const originalCtxProvide = function provide(name, value) { return registry.provide(name, value) }
+  const originalCtxProvide = function provide(name, value, ...rest) { return registry.provide(name, value, ...rest) }
   const ctx = {
     [CORDIS_SERVICES]: registry,
     get reflect() { reflectReads += 1; throw new Error('legacy alias must not be read') },
     provide: originalCtxProvide,
   }
   const { moduleExports } = loadLanTrustRegistration(lanTrustCode(), connectionRegistration((scope) => [
-    scope.provide('other', other),
+    scope.provide('other', other, otherCheck),
     scope.provide('connection', connection),
   ]))
   const results = moduleExports.apply(ctx)
@@ -139,6 +140,9 @@ test('LAN trust prefers the Cordis service host and captures connection without 
     'provide must be called with the shared registry as its receiver')
   assert.deepEqual(results, ['provided:other', 'provided:connection'],
     'the original provide return values must pass through')
+  assert.deepEqual(registry.calls[0].args, [otherCheck],
+    'all provide arguments, including the availability check, must pass through')
+  assert.deepEqual(registry.calls[1].args, [])
   assert.equal(ctx.provide, originalCtxProvide, 'ctx.provide must never be rewritten')
   assert.equal(registry.provide, originalProvide, 'the original provide must be restored')
   assert.equal(Object.hasOwn(registry, 'provide'), false, 'the inherited provide must not leave an own-property remnant')
@@ -146,6 +150,33 @@ test('LAN trust prefers the Cordis service host and captures connection without 
   assert.deepEqual(Object.getOwnPropertyDescriptor(connection, 'isLoopback'), {
     value: true, writable: true, configurable: true, enumerable: true,
   }, 'the captured handle must carry a synchronous data property, not the second-layer getter')
+})
+
+test('LAN trust preserves the bound mixin receiver for every provide call', () => {
+  // Real Cordis exposes ctx.provide as a bound mixin accessor. Model that
+  // binding so a wrapper that forwards with `services` (or drops `this`)
+  // is distinguishable from one that preserves the caller's receiver.
+  const registry = provideRegistry()
+  const connection = { isLoopback: false }
+  const other = { kind: 'other' }
+  const connectionCaller = { name: 'connection-caller' }
+  const otherCaller = { name: 'other-caller' }
+  const contextFor = (caller) => ({
+    [CORDIS_SERVICES]: registry,
+    get provide() { return registry.provide.bind(caller) },
+  })
+  const connectionCtx = contextFor(connectionCaller)
+  const otherCtx = contextFor(otherCaller)
+  const { moduleExports } = loadLanTrustRegistration(lanTrustCode(), connectionRegistration((scope) => {
+    scope.provide('connection', connection)
+    otherCtx.provide('other', other)
+  }))
+  moduleExports.apply(connectionCtx)
+  assert.deepEqual(registry.calls.map(({ name, receiver }) => [name, receiver]), [
+    ['connection', connectionCaller],
+    ['other', otherCaller],
+  ], 'the original provide must run with each caller\'s bound receiver, not the shared registry')
+  assert.equal(connection.isLoopback, true)
 })
 
 test('LAN trust falls back to ctx.reflect on hosts without the Cordis symbol host', () => {
@@ -186,6 +217,31 @@ test('LAN trust falls back when the Cordis symbol host has no usable provide', (
   assert.equal(registry.calls.length, 1, 'the fallback must take over an unusable symbol host')
   assert.equal(registry.provide, originalProvide, 'the original provide must be restored')
   assert.equal(Object.hasOwn(registry, 'provide'), false)
+  assert.equal(connection.isLoopback, true)
+})
+
+test('LAN trust falls back when the Cordis symbol host provide cannot be replaced', () => {
+  const locked = { calls: [] }
+  const lockedProvide = function provide() { locked.calls.push(arguments) }
+  Object.defineProperty(locked, 'provide', {
+    value: lockedProvide, writable: false, configurable: false, enumerable: true,
+  })
+  const registry = provideRegistry()
+  const originalProvide = registry.provide
+  const connection = { isLoopback: false }
+  const ctx = {
+    [CORDIS_SERVICES]: locked,
+    reflect: registry,
+    provide(name, value, ...rest) { return registry.provide(name, value, ...rest) },
+  }
+  const { moduleExports } = loadLanTrustRegistration(lanTrustCode(), connectionRegistration((scope) => (
+    scope.provide('connection', connection)
+  )))
+  assert.equal(moduleExports.apply(ctx), 'provided:connection')
+  assert.equal(locked.provide, lockedProvide, 'the read-only symbol host must stay untouched')
+  assert.equal(locked.calls.length, 0)
+  assert.equal(registry.calls.length, 1, 'the legacy host must take over after the symbol host refuses replacement')
+  assert.equal(registry.provide, originalProvide, 'the fallback registry must be restored')
   assert.equal(connection.isLoopback, true)
 })
 
@@ -287,8 +343,8 @@ function lanTrustCode() {
 
 function provideRegistry({ ownProvide = false } = {}) {
   const calls = []
-  const provide = function provide(name, value) {
-    calls.push({ name, value, receiver: this })
+  const provide = function provide(name, value, ...rest) {
+    calls.push({ name, value, args: rest, receiver: this })
     return `provided:${name}`
   }
   const registry = ownProvide ? { calls, provide } : Object.create({ provide })

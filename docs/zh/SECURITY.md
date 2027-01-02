@@ -133,7 +133,12 @@ Host/Origin 改写与 LAN trust 不变：Connection 的来源检查仍看 Host�
 
 DSH 客户端会用页面 hostname 初始化 `connection.isLoopback`，并在 Settings 启动时一次性选择 host 或 memory scope。通过 LAN IP 访问时该值原本为 `false`，导致 Models、Credentials、Locale/Theme/Preferences 等 host-backed settings 在浏览器端被提前禁用，即使网关已经把服务端 Host/Origin 改写为回环也无法恢复。
 
-网关的 client 插件（client/src/index.jsx）通过官方 inject seam 声明依赖 `connection` 服务，在 apply 时对 LAN hostname（非 loopback）把 `handle.isLoopback` 改写为恒真的 getter——任何消费者无论何时读取都得到信任值。不触碰 DSH 模块加载器与第三方模块的激活路径，完全符合 dsh/Cordis 扩展规范；认证、HTTP/WS 拦截、Host/Origin 改写和服务端 privileged fence 均不变。对外页面仍必须先通过完整会话（含 onboarding/OTP）门禁；内部 DSH 必须继续只监听 `127.0.0.1`。
+网关的浏览器 trust 由两层组成：
+
+- **主路径（安全例外）**：`lib/lan-trust-script.js` 随索引页注入，在 loader 引导之后、任何 bundle 注册之前运行。它在 `loader.load` 上套透传代理，**只拦截** `@deepseek-ai/dsh-client-connection` 的注册，其余插件原样通过；在 connection 的 apply 期间临时替换共享 Cordis service registry 的 `provide` 本体（优先 `Context.services` 符号宿主，旧版回退 `ctx.reflect`，且不改写 `ctx.provide`），捕获 handle 并在 apply 返回后同步把 `isLoopback` 置为 true。这是本项目对 dsh 内部加载路径的唯一最小介入，记录为安全例外；边界与原因见 `AGENTS.md` 与 `docs/zh/TROUBLESHOOTING.md` 第 1 节。
+- **兜底层**：client 插件（`client/src/index.jsx`）通过官方 inject seam 声明 `connection`，在 apply 时对非 loopback 的 LAN hostname 把 `handle.isLoopback` 安装为恒真 getter。
+
+两层都不改变认证、HTTP/WS 拦截、Host/Origin 改写与服务端 privileged fence；对外页面仍必须先通过完整会话（含 onboarding/OTP）门禁；内部 DSH 必须继续只监听 `127.0.0.1`。
 
 ## 已知限制
 

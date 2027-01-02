@@ -133,7 +133,12 @@ The Host/Origin rewrite and LAN trust stay: Connection's source policy still che
 
 The DSH client initializes `connection.isLoopback` from the page hostname and chooses the host or memory scope once when Settings starts. Accessed via a LAN IP, that value was `false`, so host-backed settings like Models, Credentials, Locale/Theme/Preferences got disabled client-side — even though the gateway already rewrites the server-side Host/Origin to loopback.
 
-The gateway's client plugin (client/src/index.jsx) declares a `connection` dependency through the official inject seam and, at apply time, rewrites `handle.isLoopback` to an always-true getter for non-loopback hostnames — every consumer reads the trusted value whenever it looks. It never touches the DSH module loader or third-party module activation paths, staying fully within dsh/Cordis extension conventions; authentication, HTTP/WS interception, Host/Origin rewriting and the server-side privileged fence all stay untouched. External pages still must pass the full session gate (incl. onboarding/OTP); the internal DSH must keep listening only on `127.0.0.1`.
+The gateway's browser trust has two layers:
+
+- **Primary path (recorded security exception)**: `lib/lan-trust-script.js` is injected with the index page after the loader bootstrap and before any bundle registration. It wraps `loader.load` in a pass-through proxy that intercepts **only** the `@deepseek-ai/dsh-client-connection` registration; every other plugin passes through untouched. During connection's apply it temporarily replaces the shared Cordis service registry's `provide` method (preferring the `Context.services` symbol host, falling back to `ctx.reflect` on older hosts, and never assigning `ctx.provide`), captures the handle, and synchronously makes `isLoopback` true after apply returns. This is the project's only minimal intervention in dsh's internal loading path and is recorded as a security exception; see `AGENTS.md` and `docs/en/TROUBLESHOOTING.md` section 1 for its boundaries and rationale.
+- **Fallback layer**: the client plugin (`client/src/index.jsx`) declares `connection` through the official inject seam and, at apply time, installs an always-true getter for `handle.isLoopback` on non-loopback LAN hostnames.
+
+Neither layer changes authentication, HTTP/WS interception, Host/Origin rewriting, or the server-side privileged fence; external pages still must pass the full session gate (incl. onboarding/OTP), and the internal DSH must keep listening only on `127.0.0.1`.
 
 ## Known limitations
 

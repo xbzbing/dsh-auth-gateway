@@ -18,7 +18,7 @@ npm test
 | `tests/locale.test.mjs` | 页面语言解析（preference > Accept-Language > zh） |
 | `tests/policy.test.mjs` | 密码强度策略矩阵 |
 | `tests/config.test.mjs` | 配置 Schema 校验（默认值、非法值、边界） |
-| `tests/plugin-contract.test.mjs` | Cordis 插件契约（loader normalize、Config 校验、上游认证模式选择：有注册表走提供者且不读 dsh 密钥，无注册表走 cookie 回退；启动时读取面板 Cookie 名称覆盖并真正用于登录 Set-Cookie） |
+| `tests/plugin-contract.test.mjs` | Cordis 插件契约（loader normalize、Config 校验、上游认证模式选择：有注册表走提供者且不读 dsh 密钥，无注册表走 cookie 回退；启动时读取面板 Cookie 名称覆盖并真正用于登录 Set-Cookie）；LAN trust 注入脚本的 VM 契约（优先 Cordis `Context.services` 符号宿主、回退旧 `ctx.reflect`、不改写 `ctx.provide`、保留接收者与返回值、恢复属性形态） |
 | `tests/patch-ports.test.mjs` | bundle patch 端口表达式推导（`--port` 跟随）、remote-connection 行只按字段禁用 |
 | `tests/client-contract.test.mjs` | client bundle 契约（loader 注册、inject 对齐、api inject face、无 ctx、external）；锚定 Cookie 名称提交/点击 handler 的双提交、basePath 回跳、Escape/Tab 捕获与焦点约束，并单测纯函数校验（无效草稿不打开确认框） |
 | `tests/cookie-name-panel.test.mjs` | 面板会话 Cookie 名称：改名/恢复持久化与全员吊销、无变化不踢人、冗余覆盖恢复、并发与存储失败、重启保留、崩溃窗口、旧版会话文件兼容、未知代际拒绝改名、A→B→A 旧票据不复活与登录签发后并发吊销复核 |
